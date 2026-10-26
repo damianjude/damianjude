@@ -1,4 +1,4 @@
-# Hi, I'm Damian 👋
+# Hi, I'm Damian Jude M 👋
 
 I enjoy understanding how systems work internally and building tools around that understanding, especially the kind of tools and systems that quietly become dependable infrastructure for the people who use them.
 
