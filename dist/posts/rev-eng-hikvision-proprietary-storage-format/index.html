@@ -1,8 +1,8 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reverse Engineering EZVIZ/Hikvision&#39;s Proprietary Storage Format · damianjude</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="canonical" href="https://damianjude.dev/posts/rev-eng-hikvision-proprietary-storage-format/"><meta name="description" content="How a binary index maps recordings on my doorbell’s microSD card, and how I extracted them offline."><meta property="og:title" content="Reverse Engineering EZVIZ/Hikvision's Proprietary Storage Format · damianjude"><meta property="og:description" content="How a binary index maps recordings on my doorbell’s microSD card, and how I extracted them offline."><meta property="og:url" content="https://damianjude.dev/posts/rev-eng-hikvision-proprietary-storage-format/"><meta property="og:type" content="article"><meta property="article:published_time" content="2026-12-21T00:00:00.000Z"><meta property="og:image" content="https://damianjude.dev/_astro/ezvizhp7.DCPvEbsx.avif"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="/_astro/Layout.CZSFlxd4.css"></head><body><a href="#content" class="skip">Skip to content</a><div class="frame"><header><a class="brand" href="/" aria-label="damianjude home">damian<span>jude</span></a><nav aria-label="Main"><a href="/">Home</a><a href="/posts/" aria-current="page">Writing</a><a href="/projects/">Projects</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><div class="heading"><div class="meta"><a href="/posts/">← Writing</a><time datetime="2026-12-21T00:00:00.000Z">21 Dec 2026</time></div><h1>Reverse Engineering EZVIZ/Hikvision&#39;s Proprietary Storage Format</h1><img src="/_astro/ezvizhp7.DCPvEbsx_Z2iKHjx.webp" loading="eager" alt decoding="async" width="1440" height="810" class="cover"></div><div class="reader"><details open><summary><span>Contents</span></summary><div><a href="#why-i-wanted-an-offline-video-doorbell">Why I wanted an offline video doorbell</a><a href="#whats-on-the-microsd-card">What’s on the microSD card?</a><a href="#mp4-files-that-arent-mp4-files">MP4 files that aren’t MP4 files</a><a href="#investigating-the-binary-index">Investigating the binary index</a><a href="#extracting-the-first-recording">Extracting the first recording</a><a href="#the-80-byte-record-miscalculation">The 80-byte record miscalculation</a><a href="#circular-storage">Circular storage</a><a class="subsection" href="#512-byte-alignment">512-byte alignment</a><a href="#extracting-picture-snapshots">Extracting picture snapshots</a><a class="subsection" href="#256-vs-4096-index-slots">256 vs. 4096 index slots</a><a href="#building-and-refining-ezhikstract">Building and refining ezhikstract</a><a class="subsection" href="#using-the-tool">Using the tool</a><a href="#conclusion">Conclusion</a></div></details><article class="prose"><p>This article is long overdue since I had it planned in July, but it is a blessing in disguise. A lot of bug fixes and revisions later, I think I finally understand how this works.</p>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reverse Engineering EZVIZ/Hikvision&#39;s Proprietary Storage Format · damianjude</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="canonical" href="https://damianjude.dev/posts/rev-eng-hikvision-proprietary-storage-format/"><meta name="description" content="How a binary index maps recordings on my doorbell’s microSD card, and how I extracted them offline."><meta property="og:title" content="Reverse Engineering EZVIZ/Hikvision's Proprietary Storage Format · damianjude"><meta property="og:description" content="How a binary index maps recordings on my doorbell’s microSD card, and how I extracted them offline."><meta property="og:url" content="https://damianjude.dev/posts/rev-eng-hikvision-proprietary-storage-format/"><meta property="og:type" content="article"><meta property="article:published_time" content="2026-12-21T00:00:00.000Z"><meta property="og:image" content="https://damianjude.dev/_astro/ezvizhp7.DCPvEbsx_Z1bNqwH.jpeg"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="/_astro/Layout.CjwUMNME.css"></head><body><a href="#content" class="skip">Skip to content</a><div class="frame"><header><a class="brand" href="/" aria-label="damianjude home">damian<span>jude</span></a><nav aria-label="Main"><a href="/">Home</a><a href="/posts/" aria-current="page">Writing</a><a href="/projects/">Projects</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><div class="heading"><div class="meta"><a href="/posts/">← Writing</a><time datetime="2026-12-21T00:00:00.000Z">21 Dec 2026</time></div><h1>Reverse Engineering EZVIZ/Hikvision&#39;s Proprietary Storage Format</h1><img src="/_astro/ezvizhp7.DCPvEbsx_Z2iKHjx.webp" loading="eager" alt decoding="async" width="1440" height="810" class="cover"></div><div class="reader"><details open><summary><span>Contents</span></summary><div><a href="#why-i-wanted-an-offline-video-doorbell">Why I wanted an offline video doorbell</a><a href="#whats-on-the-microsd-card">What’s on the microSD card?</a><a href="#mp4-files-that-arent-mp4-files">MP4 files that aren’t MP4 files</a><a href="#investigating-the-binary-index">Investigating the binary index</a><a href="#extracting-the-first-recording">Extracting the first recording</a><a href="#the-80-byte-record-miscalculation">The 80-byte record miscalculation</a><a href="#circular-storage">Circular storage</a><a class="subsection" href="#512-byte-alignment">512-byte alignment</a><a href="#extracting-picture-snapshots">Extracting picture snapshots</a><a class="subsection" href="#256-vs-4096-index-slots">256 vs. 4096 index slots</a><a href="#building-and-refining-ezhikstract">Building and refining ezhikstract</a><a class="subsection" href="#using-the-tool">Using the tool</a><a href="#conclusion">Conclusion</a></div></details><article class="prose"><p>This article is long overdue since I had it planned in July, but it is a blessing in disguise. A lot of bug fixes and revisions later, I think I finally understand how this works.</p>
 <p>The terminal output and examples in this article are from experiments I reproduced on my microSD card in December, while looking back at the tool I started developing in July.</p>
 <p>This investigation is based on the storage format used by my EZVIZ HP7.</p>
 <p>The tool I developed is available at <a href=https://github.com/damianjude/ezhikstract>damianjude/ezhikstract</a>.</p>
-<p><img alt="EZVIZ HP7 Unboxing Timelapse" decoding=async loading=lazy src=EZVIZ-HP7-Unboxing-Timelapse.avif></p>
+<p><img alt="EZVIZ HP7 Unboxing Timelapse" decoding=async loading=lazy src=EZVIZ-HP7-Unboxing-Timelapse.avif width="960" height="540"></p>
 <p style=text-align:center>EZVIZ HP7 Unboxing Timelapse</p>
 <h2 id="why-i-wanted-an-offline-video-doorbell">Why I wanted an offline video doorbell</h2>
 <p>I originally had a Zicom video doorbell that was given to me by the builder when my apartment was built. It held up over the years, but the video quality was bad, the indoor display was small and the resolution wasn&rsquo;t particularly good. Moreover, it didn&rsquo;t have local recording, and the light sensor or night-vision system was faulty, making the camera record in black and white throughout the day since it assumed that it was dark. The camera normally switches to its monochrome night mode and enables its infrared illumination when it gets dark. The audio was exceptionally bad to begin with, and eventually, as it degraded, two-way communication just stopped working. Finally, the screen stopped powering on altogether.</p>
@@ -67,7 +67,7 @@ size=268435456
 [/FORMAT]
 </code></pre>
 <p>It turns out that it&rsquo;s an MPEG-2 Program Stream containing an HEVC video stream and an AAC audio stream. The video stream uses H.265 at 2048 × 1296 and runs at 15 fps. The audio has a sample rate of 16 kHz and is mono.</p>
-<p><img alt="ffprobe identifies the .mp4 file as MPEG-2 Program Stream containing 2048 × 1296 HEVC video at 15 fps and mono 16 kHz AAC audio." decoding=async loading=lazy src=02-mislabeled-mp4.svg></p>
+<p><img alt="ffprobe identifies the .mp4 file as MPEG-2 Program Stream containing 2048 × 1296 HEVC video at 15 fps and mono 16 kHz AAC audio." decoding=async loading=lazy src=02-mislabeled-mp4.svg width="1120" height="398"></p>
 <p style=text-align:center>ffprobe identifies the .mp4 file as MPEG-2 Program Stream containing 2048 × 1296 HEVC video at 15 fps and mono 16 kHz AAC audio.</p>
 <p>Notice the reported duration of 60,167.798311 seconds, or about 16 hours and 43 minutes. This is what FFmpeg reports when probing the entire pre-allocated file as one stream. It isn&rsquo;t the duration of an individual recording.</p>
 <h2 id="investigating-the-binary-index">Investigating the binary index</h2>
@@ -125,7 +125,7 @@ print(hex(segment_table_offset))
 <pre><code class="language-text">0x1220
 </code></pre>
 <p>On my 32 GB microSD card, the layout of the beginning of <code>index00.bin</code> therefore looks like this:</p>
-<p><img alt="Video index layout: 1280-byte header, 105 32-byte container records, and the segment table beginning at offset 0x1220 with 96-byte slots." decoding=async loading=lazy src=03-index-file-layout.svg></p>
+<p><img alt="Video index layout: 1280-byte header, 105 32-byte container records, and the segment table beginning at offset 0x1220 with 96-byte slots." decoding=async loading=lazy src=03-index-file-layout.svg width="1120" height="630"></p>
 <p style=text-align:center>Video index layout: 1280-byte header, 105 32-byte container records, and the segment table beginning at offset 0x1220 with 96-byte slots.</p>
 <p>The 96-byte segment length in the diagram is what the investigation below establishes. The individual fields in the 32-byte container records aren&rsquo;t needed for extraction, so I haven&rsquo;t attempted to fully decode them.</p>
 <p>Let&rsquo;s examine the data at that offset. (I have replaced nine device-identifying bytes with asterisks)</p>
@@ -183,7 +183,7 @@ print([b - a for a, b in zip(offsets, offsets[1:])])
 </code></pre>
 <p>Using libHikvision&rsquo;s field layout as a starting point, the fields of interest are:</p>
 <table><thead><tr><th>Offset within record</th><th style=text-align:right>Size (bytes)</th><th>Value (hexadecimal, as stored)</th><th>Interpretation</th></tr></thead><tbody><tr><td><code>0x08</code></td><td style=text-align:right>8</td><td><code>dc c9 18 6b 20 2f 77 00</code></td><td>Start timestamp field</td></tr><tr><td><code>0x10</code></td><td style=text-align:right>8</td><td><code>07 ca 18 6b 00 00 00 00</code></td><td>End timestamp field</td></tr><tr><td><code>0x28</code></td><td style=text-align:right>4</td><td><code>00 ba 06 00</code></td><td>Start byte offset</td></tr><tr><td><code>0x2c</code></td><td style=text-align:right>4</td><td><code>98 b0 17 00</code></td><td>End byte offset</td></tr><tr><td><code>0x34</code></td><td style=text-align:right>4</td><td><code>4f 46 4e 49</code></td><td><code>OFNI</code> marker</td></tr><tr><td><code>0x50</code></td><td style=text-align:right>16</td><td>(omitted above)</td><td>Additional metadata</td></tr></tbody></table>
-<p><img alt="96-byte record map showing the tag, 8-byte timestamp fields, start and end byte offsets, OFNI marker, and additional 16-byte metadata." decoding=async loading=lazy src=04-segment-record-map.svg></p>
+<p><img alt="96-byte record map showing the tag, 8-byte timestamp fields, start and end byte offsets, OFNI marker, and additional 16-byte metadata." decoding=async loading=lazy src=04-segment-record-map.svg width="1120" height="456"></p>
 <p style=text-align:center>96-byte record map showing the tag, 8-byte timestamp fields, start and end byte offsets, OFNI marker, and additional 16-byte metadata.</p>
 <p>The end offset is exclusive, so the length of a recording is the difference between its end and start offsets.</p>
 <p>The integers are stored in little-endian byte order. The lower 32 bits of each timestamp field hold Unix epoch seconds in the examples I tested; I don&rsquo;t need to interpret the upper 32 bits to extract the recording.</p>
@@ -220,7 +220,7 @@ print(start_offset, end_offset)
 <p>That gave me a playable <code>recording.mp4</code> file with a duration of 43.008 seconds. The duration coincides with the 43-second difference between the start and end timestamps above.</p>
 <p>The <a href=https://ffmpeg.org/ffmpeg-protocols.html#subfile>subfile protocol</a> allows FFmpeg to treat a byte range of the larger file as its input. The inclusion of <code>-c:v copy</code> and <code>-c:a copy</code> means that neither the video nor the audio needs to be re-encoded. FFmpeg is just remuxing the streams from MPEG-PS into an MP4 container. The <code>hvc1</code> tag identifies the HEVC video track in the resulting MP4.</p>
 <p>The resulting file was 1,081,235 bytes, compared to the indexed MPEG-PS range of 1,111,704 bytes. FFmpeg also decoded the resulting recording without errors. The difference in file size is consistent with the differences in container overhead.</p>
-<p><img alt="The indexed range from byte 440832 to exclusive end 1552536 is read and stream-copied from MPEG-PS into an ordinary 43.008-second MP4 without re-encoding." decoding=async loading=lazy src=07-byte-range-remux.svg></p>
+<p><img alt="The indexed range from byte 440832 to exclusive end 1552536 is read and stream-copied from MPEG-PS into an ordinary 43.008-second MP4 without re-encoding." decoding=async loading=lazy src=07-byte-range-remux.svg width="1120" height="548"></p>
 <p style=text-align:center>The indexed range from byte 440832 to exclusive end 1552536 is read and stream-copied from MPEG-PS into an ordinary 43.008-second MP4 without re-encoding.</p>
 <p>This gave me enough information to extract videos reliably (or so I thought).</p>
 <h2 id="the-80-byte-record-miscalculation">The 80-byte record miscalculation</h2>
@@ -228,13 +228,13 @@ print(start_offset, end_offset)
 <p>Initially, I had assumed the 80-byte structure directly from libHikvision. Since a few videos could be extracted successfully, I didn&rsquo;t realise how many recordings my implementation was missing. The incorrect stride caused subsequent record positions to drift, making the first twenty or thirty seconds of video play perfectly and then freeze (since it encountered another segment&rsquo;s boundary).</p>
 <p>It wasn&rsquo;t until I started working on picture extraction that I noticed the discrepancy in record strides. Consider what happens when we advance through the segment table by 80 bytes instead of 96 bytes:</p>
 <table><thead><tr><th style=text-align:right>Record</th><th style=text-align:right>80-byte assumption</th><th style=text-align:right>Actual 96-byte layout</th></tr></thead><tbody><tr><td style=text-align:right>0</td><td style=text-align:right><code>0x1220</code></td><td style=text-align:right><code>0x1220</code></td></tr><tr><td style=text-align:right>1</td><td style=text-align:right><code>0x1270</code></td><td style=text-align:right><code>0x1280</code></td></tr><tr><td style=text-align:right>2</td><td style=text-align:right><code>0x12c0</code></td><td style=text-align:right><code>0x12e0</code></td></tr><tr><td style=text-align:right>3</td><td style=text-align:right><code>0x1310</code></td><td style=text-align:right><code>0x1340</code></td></tr><tr><td style=text-align:right>4</td><td style=text-align:right><code>0x1360</code></td><td style=text-align:right><code>0x13a0</code></td></tr><tr><td style=text-align:right>5</td><td style=text-align:right><code>0x13b0</code></td><td style=text-align:right><code>0x1400</code></td></tr><tr><td style=text-align:right>6</td><td style=text-align:right><code>0x1400</code></td><td style=text-align:right><code>0x1460</code></td></tr></tbody></table>
-<p><img alt="Comparison of 80-byte parser steps and 96-byte record boundaries, with 16 bytes of drift per corresponding record and realignment at offset 0x1400." decoding=async loading=lazy src=05-record-stride.svg></p>
+<p><img alt="Comparison of 80-byte parser steps and 96-byte record boundaries, with 16 bytes of drift per corresponding record and realignment at offset 0x1400." decoding=async loading=lazy src=05-record-stride.svg width="1120" height="518"></p>
 <p style=text-align:center>Comparison of 80-byte parser steps and 96-byte record boundaries, with 16 bytes of drift per corresponding record and realignment at offset 0x1400.</p>
 <p>The first record is read correctly. After that, the parser drifts by 16 bytes per record. Every sixth 80-byte step lands on a real 96-byte record boundary again, which explains how the wrong interpretation could occasionally produce sensible data. Even those records would increasingly be mapped to the wrong container once the slot numbering diverged.</p>
 <p>The data wasn&rsquo;t physically lost from the microSD card. I was simply failing to identify much of it. It&rsquo;s also worth separating this bug from VLC freezing when opening the entire camera file; I haven&rsquo;t established the precise cause of that playback behaviour.</p>
 <p>When I went back and scanned the same video index using both assumptions, these were the results:</p>
 <table><thead><tr><th></th><th style=text-align:right>80 bytes</th><th style=text-align:right>96 bytes</th></tr></thead><tbody><tr><td>Index slots examined</td><td style=text-align:right>26,880</td><td style=text-align:right>26,880</td></tr><tr><td>Plausible metadata records</td><td style=text-align:right>3,436</td><td style=text-align:right>20,446</td></tr><tr><td>Matching MPEG-PS pack start signatures</td><td style=text-align:right>139</td><td style=text-align:right>17,955</td></tr></tbody></table>
-<p><img alt="Bar chart showing plausible metadata records and matching MPEG-PS signatures for both record sizes: the 96-byte scan yields 17955 signature matches versus 139 for the 80-byte scan." decoding=async loading=lazy src=06-stride-validation.svg></p>
+<p><img alt="Bar chart showing plausible metadata records and matching MPEG-PS signatures for both record sizes: the 96-byte scan yields 17955 signature matches versus 139 for the 80-byte scan." decoding=async loading=lazy src=06-stride-validation.svg width="1120" height="544"></p>
 <p style=text-align:center>Bar chart showing plausible metadata records and matching MPEG-PS signatures for both record sizes: the 96-byte scan yields 17955 signature matches versus 139 for the 80-byte scan.</p>
 <p>For this comparison, I checked that the timestamp and byte range were plausible and that the corresponding position in the actual media file began with the MPEG-PS pack start code. The 96-byte interpretation produced about 129 times as many matching signatures. This isn&rsquo;t a count of completely decoded recordings, but it&rsquo;s a rather convincing indication of which record length is correct.</p>
 <p>I eventually settled on a fixed 96-byte record layout for this format.</p>
@@ -249,7 +249,7 @@ print(start_offset, end_offset)
 <p>The dates go backwards from December to September, and the starting byte offset decreases. This is consistent with the device beginning a newer recording pass over a container while leaving some records from its older pass in the index.</p>
 <p>An old index entry doesn&rsquo;t necessarily mean its original video still exists. If a newer recording has overwritten that byte range, the old index entry can point to completely different data, or to part of a newer recording. In either case, the previously recorded footage cannot be reconstructed simply from the index. However, older entries beyond the region already overwritten may still correspond to usable data.</p>
 <p>Here&rsquo;s a simplified illustration of the problem (not to scale):</p>
-<p><img alt="A fixed-size container is reused from the beginning, overwriting old clips A and B while clips C and D may remain beyond the overwrite boundary." decoding=async loading=lazy src=08-circular-overwrite.svg></p>
+<p><img alt="A fixed-size container is reused from the beginning, overwriting old clips A and B while clips C and D may remain beyond the overwrite boundary." decoding=async loading=lazy src=08-circular-overwrite.svg width="1120" height="516"></p>
 <p style=text-align:center>A fixed-size container is reused from the beginning, overwriting old clips A and B while clips C and D may remain beyond the overwrite boundary.</p>
 <p>So the tool processes records in their original slot order for each container, keeps track of the furthest end offset of a newer pass, and rejects entries from older passes whose start offsets fall below that boundary. Only after this filtering does it sort the recordings by timestamp.</p>
 <h3 id="512-byte-alignment">512-byte alignment</h3>
@@ -271,7 +271,7 @@ print(((end + 511) // 512) * 512)
 320
 149882368
 </code></pre>
-<p><img alt="A recording ends 192 bytes into a 512-byte block and the next begins at the following boundary, leaving a 320-byte alignment gap." decoding=async loading=lazy src=09-sector-alignment.svg></p>
+<p><img alt="A recording ends 192 bytes into a 512-byte block and the next begins at the following boundary, leaving a 320-byte alignment gap." decoding=async loading=lazy src=09-sector-alignment.svg width="1120" height="505"></p>
 <p style=text-align:center>A recording ends 192 bytes into a 512-byte block and the next begins at the following boundary, leaving a 320-byte alignment gap.</p>
 <p>The first recording ends 192 bytes into a 512-byte block. The next 512-byte boundary is another 320 bytes away, which is exactly where the second recording begins.</p>
 <p>I checked this against my entire video and picture listing. All starting offsets were divisible by 512. For all adjacent pairs within the same respective container, the next starting offset was the preceding end offset rounded up to the next multiple of 512.</p>
@@ -341,7 +341,7 @@ print(len(raw), eoi, eoi + 2)
 </code></pre>
 <pre><code class="language-text">27352 27348 27350
 </code></pre>
-<p><img alt="JPEG range begins with FF D8 and ends with FF D9; the indexed length is 27352 bytes, but the standalone JPEG is 27350 bytes after trimming two trailing bytes." decoding=async loading=lazy src=10-jpeg-extraction.svg></p>
+<p><img alt="JPEG range begins with FF D8 and ends with FF D9; the indexed length is 27352 bytes, but the standalone JPEG is 27350 bytes after trimming two trailing bytes." decoding=async loading=lazy src=10-jpeg-extraction.svg width="1120" height="471"></p>
 <p style=text-align:center>JPEG range begins with FF D8 and ends with FF D9; the indexed length is 27352 bytes, but the standalone JPEG is 27350 bytes after trimming two trailing bytes.</p>
 <p>The extracted image was recognised by <code>file</code> as follows:</p>
 <pre><code class="language-text">example.jpg: JPEG image data, baseline, precision 8, 768x432, components 3
@@ -352,7 +352,7 @@ print(len(raw), eoi, eoi + 2)
 <pre><code class="language-python">video_container = slot // 256
 picture_container = slot // 4096
 </code></pre>
-<p><img alt="Original video slots are grouped in sets of 256 and picture slots in sets of 4096 to map to the correct media container; empty slots still count." decoding=async loading=lazy src=11-slot-to-container-map.svg></p>
+<p><img alt="Original video slots are grouped in sets of 256 and picture slots in sets of 4096 to map to the correct media container; empty slots still count." decoding=async loading=lazy src=11-slot-to-container-map.svg width="1120" height="560"></p>
 <p style=text-align:center>Original video slots are grouped in sets of 256 and picture slots in sets of 4096 to map to the correct media container; empty slots still count.</p>
 <p>The slot number here is the zero-based index within the segment table, <strong>including</strong> empty slots. We can&rsquo;t discard empty records before computing this division, as that would change subsequent slot numbers.</p>
 <h2 id="building-and-refining-ezhikstract">Building and refining ezhikstract</h2>
@@ -361,7 +361,7 @@ picture_container = slot // 4096
 <p>It is divided into four main modules:</p>
 <table><thead><tr><th>Module</th><th>Responsibility</th></tr></thead><tbody><tr><td><code>parser.py</code></td><td>Decode index headers and the fixed-size segment records with Python&rsquo;s <code>struct</code> module.</td></tr><tr><td><code>extractor.py</code></td><td>Map slots to files, validate offsets and timestamps, filter stale entries, extract video and JPEG data.</td></tr><tr><td><code>merger.py</code></td><td>Concatenate remuxed video segments into daily MP4 files.</td></tr><tr><td><code>cli.py</code></td><td>Provide the command-line interface, arguments and date filters using Typer.</td></tr></tbody></table>
 <p>The overall workflow is:</p>
-<p><img alt="Offline extraction pipeline: read the binary index, decode slots, map and validate ranges, filter overwritten entries, then either remux MPEG-PS into daily MP4s or extract and trim individual JPEGs." decoding=async loading=lazy src=12-extraction-pipeline.svg></p>
+<p><img alt="Offline extraction pipeline: read the binary index, decode slots, map and validate ranges, filter overwritten entries, then either remux MPEG-PS into daily MP4s or extract and trim individual JPEGs." decoding=async loading=lazy src=12-extraction-pipeline.svg width="1120" height="781"></p>
 <p style=text-align:center>Offline extraction pipeline: read the binary index, decode slots, map and validate ranges, filter overwritten entries, then either remux MPEG-PS into daily MP4s or extract and trim individual JPEGs.</p>
 <p>The tool checks timestamps, inverted byte ranges, the 256 MiB container limit and whether the corresponding container actually exists, since it isn&rsquo;t sufficient to assume that every index slot contains valid media. Before extracting a video it verifies the MPEG-PS pack start code, and before writing a picture it checks the JPEG start and end markers. The <code>list</code> command filters metadata and stale slots, but it does not decode every recording or check all the actual media bytes to keep the command fast.</p>
 <p>For the HEVC and AAC streams on my HP7, there is no reason to re-encode the video and audio just to put them into a playable container. The current implementation stream-copies both HEVC and AAC using the FFmpeg <code>subfile</code> approach which avoids loading whole video segments into Python&rsquo;s memory or piping them to FFmpeg.</p>
@@ -391,7 +391,120 @@ ezhikstract extract pictures /path/to/sdCard -o ./pictures
 <p>I had to verify the record stride, how records map to media containers, and how existing recordings are overwritten. And even now, there are fields in the index that I haven&rsquo;t decoded. Fortunately, understanding every byte of the proprietary format isn&rsquo;t necessary to extract the media.</p>
 <p>I&rsquo;m happy with the result now. I have a doorbell that works offline and a reusable tool that allows me to access its recordings locally in ordinary formats.</p>
 <p>The source code and documentation are available at <a href=https://github.com/damianjude/ezhikstract>damianjude/ezhikstract</a>. If you have a different EZVIZ or Hikvision device that uses a similar layout, feel free to open an issue with the details of the format.</p>
-<a href="#content">Back to top ↑</a></article></div></main><footer><span>Damian Jude M</span><a href="https://github.com/damianjude">GitHub ↗︎</a><a href="https://www.linkedin.com/in/damianjude">LinkedIn ↗︎</a></footer></div><a class="page-return" href="#content" aria-label="Back to top">↑</a><script data-cfasync="false" type="module">
+<a href="#content">Back to top ↑</a></article></div><script data-cfasync="false" type="module">
+    const toc = document.querySelector('.reader > details')
+    if (toc) {
+      const mobile = matchMedia('(max-width: 900px)')
+      const reader = toc.parentElement
+      const header = document.querySelector('header')
+      const summary = toc.querySelector('summary')
+      const label = summary.querySelector('span')
+      const entries = Array.from(toc.querySelectorAll('a'), link => ({
+        link,
+        heading: document.getElementById(decodeURIComponent(link.hash.slice(1))),
+      })).filter(entry => entry.heading)
+      let current
+
+      const revealCurrent = () => {
+        if (!toc.open || !current) return
+        const panel = mobile.matches ? current.parentElement : toc
+        const bounds = panel.getBoundingClientRect()
+        const item = current.getBoundingClientRect()
+        if (item.top < bounds.top) panel.scrollTop += item.top - bounds.top
+        else if (item.bottom > bounds.bottom) panel.scrollTop += item.bottom - bounds.bottom
+      }
+
+      const updateSection = () => {
+        const threshold = header.offsetHeight + 32
+        const atEnd =
+          window.scrollY > 0 &&
+          window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1
+        const active = entries.findLast(({ heading }) =>
+          (mobile.matches || heading.tagName === 'H2') &&
+          (atEnd || heading.getBoundingClientRect().top <= threshold)
+        )?.link
+        if (active === current) return
+        current?.removeAttribute('aria-current')
+        current = active
+        current?.setAttribute('aria-current', 'location')
+        label.textContent = mobile.matches && current ? current.textContent : 'Contents'
+        revealCurrent()
+      }
+
+      const panel = toc.querySelector('div')
+      const animateContents = (closing) => {
+        toc.classList.toggle('closing', closing)
+        const start = getComputedStyle(panel)
+        const from = closing || panel.getAnimations().length
+          ? { opacity: start.opacity, clipPath: start.clipPath === 'none' ? 'inset(0)' : start.clipPath }
+          : { opacity: 0, clipPath: 'inset(0 0 100%)' }
+        panel.getAnimations().forEach(animation => animation.cancel())
+        const animation = panel.animate([from, {
+          opacity: closing ? 0 : 1,
+          clipPath: closing ? 'inset(0 0 100%)' : 'inset(0)',
+        }], {
+          duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 160,
+          easing: 'ease-out',
+        })
+        if (closing) animation.onfinish = () => {
+          toc.open = false
+          toc.classList.remove('closing')
+        }
+      }
+
+      const placeContents = () => {
+        panel.getAnimations().forEach(animation => animation.cancel())
+        toc.classList.remove('closing')
+        toc.open = !mobile.matches
+        if (mobile.matches) header.append(toc)
+        else reader.prepend(toc)
+        label.textContent = 'Contents'
+        current?.removeAttribute('aria-current')
+        current = undefined
+        updateSection()
+      }
+      placeContents()
+      if (mobile.matches && location.hash) {
+        document.documentElement.style.setProperty('--header-height', header.offsetHeight + 'px')
+        if (!['back_forward', 'reload'].includes(performance.getEntriesByType('navigation')[0]?.type)) {
+          let target = null
+          try {
+            target = document.getElementById(decodeURIComponent(location.hash.slice(1)))
+          } catch {}
+          if (target) {
+            target.scrollIntoView()
+            updateSection()
+          }
+        }
+      }
+      toc.addEventListener('toggle', revealCurrent)
+      window.addEventListener('scroll', updateSection)
+      window.addEventListener('resize', updateSection)
+      window.addEventListener('load', updateSection)
+      mobile.addEventListener('change', placeContents)
+      document.addEventListener('click', event => {
+        if (!mobile.matches) return
+        if (event.target instanceof Element && event.target.closest('summary') === summary) {
+          event.preventDefault()
+          const closing = toc.open && !toc.classList.contains('closing')
+          toc.open = true
+          animateContents(closing)
+        } else if (
+          toc.open &&
+          !toc.classList.contains('closing') &&
+          (!panel.contains(event.target) || (event.target instanceof Element && event.target.closest('a')))
+        ) {
+          animateContents(true)
+        }
+      })
+      document.addEventListener('keydown', event => {
+        if (mobile.matches && toc.open && !toc.classList.contains('closing') && event.key === 'Escape') {
+          animateContents(true)
+          summary.focus()
+        }
+      })
+    }
+  </script></main><footer><span>Damian Jude M</span><a href="https://github.com/damianjude">GitHub ↗︎</a><a href="https://www.linkedin.com/in/damianjude">LinkedIn ↗︎</a></footer></div><a class="page-return" href="#content" aria-label="Return to top of page" hidden>↑</a><script data-cfasync="false" type="module">
       const header = document.querySelector('header')
       new ResizeObserver(() => {
         document.documentElement.style.setProperty('--header-height', header.offsetHeight + 'px')
@@ -433,9 +546,12 @@ ezhikstract extract pictures /path/to/sdCard -o ./pictures
             if (location.hash !== link.hash) history.pushState(null, '', link.hash)
             target.tabIndex = -1
             const margin = parseFloat(getComputedStyle(target).scrollMarginTop)
-            to = Math.min(
-              from + target.getBoundingClientRect().top - header.offsetHeight - margin,
-              document.documentElement.scrollHeight - window.innerHeight
+            to = Math.max(
+              0,
+              Math.min(
+                from + target.getBoundingClientRect().top - header.offsetHeight - margin,
+                document.documentElement.scrollHeight - window.innerHeight
+              )
             )
           }
           target.focus({ preventScroll: true })
@@ -452,97 +568,4 @@ ezhikstract extract pictures /path/to/sdCard -o ./pictures
           frame = requestAnimationFrame(step)
         })
       })
-    </script></body></html><script data-cfasync="false" type="module">
-  const toc = document.querySelector('.reader > details')
-  if (toc) {
-    const mobile = matchMedia('(max-width: 900px)')
-    const reader = toc.parentElement
-    const header = document.querySelector('header')
-    const label = toc.querySelector('summary span')
-    const entries = Array.from(toc.querySelectorAll('a'), link => ({
-      link,
-      heading: document.getElementById(decodeURIComponent(link.hash.slice(1))),
-    }))
-    let current
-
-    const revealCurrent = () => {
-      if (!toc.open || !current) return
-      const panel = mobile.matches ? current.parentElement : toc
-      const bounds = panel.getBoundingClientRect()
-      const item = current.getBoundingClientRect()
-      if (item.top < bounds.top) panel.scrollTop += item.top - bounds.top
-      else if (item.bottom > bounds.bottom) panel.scrollTop += item.bottom - bounds.bottom
-    }
-
-    const updateSection = () => {
-      const threshold = header.offsetHeight + 32
-      const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1
-      const active = entries.findLast(({ heading }) =>
-        (mobile.matches || heading.tagName === 'H2') &&
-        (atEnd || heading.getBoundingClientRect().top <= threshold)
-      )?.link
-      if (active === current) return
-      current?.removeAttribute('aria-current')
-      current = active
-      current?.setAttribute('aria-current', 'location')
-      label.textContent = mobile.matches && current ? current.textContent : 'Contents'
-      revealCurrent()
-    }
-
-    const panel = toc.querySelector('div')
-    const animateContents = (closing) => {
-      toc.classList.toggle('closing', closing)
-      const start = getComputedStyle(panel)
-      const from = closing || panel.getAnimations().length
-        ? { opacity: start.opacity, clipPath: start.clipPath === 'none' ? 'inset(0)' : start.clipPath }
-        : { opacity: 0, clipPath: 'inset(0 0 100%)' }
-      panel.getAnimations().forEach(animation => animation.cancel())
-      const animation = panel.animate([from, {
-        opacity: closing ? 0 : 1,
-        clipPath: closing ? 'inset(0 0 100%)' : 'inset(0)',
-      }], {
-        duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 160,
-        easing: 'ease-out',
-      })
-      if (closing) animation.onfinish = () => {
-        toc.open = false
-        toc.classList.remove('closing')
-      }
-    }
-
-    const placeContents = () => {
-      panel.getAnimations().forEach(animation => animation.cancel())
-      toc.classList.remove('closing')
-      toc.open = !mobile.matches
-      if (mobile.matches) header.append(toc)
-      else reader.prepend(toc)
-      label.textContent = 'Contents'
-      current?.removeAttribute('aria-current')
-      current = undefined
-      updateSection()
-    }
-    placeContents()
-    toc.addEventListener('toggle', revealCurrent)
-    window.addEventListener('scroll', updateSection)
-    window.addEventListener('resize', updateSection)
-    window.addEventListener('load', updateSection)
-    mobile.addEventListener('change', placeContents)
-    document.addEventListener('click', event => {
-      if (!mobile.matches) return
-      if (event.target.closest('summary')) {
-        event.preventDefault()
-        const closing = toc.open && !toc.classList.contains('closing')
-        toc.open = true
-        animateContents(closing)
-      } else if (toc.open && !toc.classList.contains('closing')) {
-        animateContents(true)
-      }
-    })
-    document.addEventListener('keydown', event => {
-      if (mobile.matches && toc.open && event.key === 'Escape') {
-        animateContents(true)
-        toc.querySelector('summary').focus()
-      }
-    })
-  }
-</script>
+    </script></body></html>

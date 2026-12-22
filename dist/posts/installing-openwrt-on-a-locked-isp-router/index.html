@@ -1,13 +1,13 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trying to Install OpenWrt on My ISP’s Locked-Down WiFi Router · damianjude</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="canonical" href="https://damianjude.dev/posts/installing-openwrt-on-a-locked-isp-router/"><meta name="description" content="What the serial console told me about the firmware already running on my router."><meta property="og:title" content="Trying to Install OpenWrt on My ISP’s Locked-Down WiFi Router · damianjude"><meta property="og:description" content="What the serial console told me about the firmware already running on my router."><meta property="og:url" content="https://damianjude.dev/posts/installing-openwrt-on-a-locked-isp-router/"><meta property="og:type" content="article"><meta property="article:published_time" content="2026-01-12T00:00:00.000Z"><meta property="og:image" content="https://damianjude.dev/_astro/router.BhUiwhj2.avif"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="/_astro/Layout.CZSFlxd4.css"></head><body><a href="#content" class="skip">Skip to content</a><div class="frame"><header><a class="brand" href="/" aria-label="damianjude home">damian<span>jude</span></a><nav aria-label="Main"><a href="/">Home</a><a href="/posts/" aria-current="page">Writing</a><a href="/projects/">Projects</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><div class="heading"><div class="meta"><a href="/posts/">← Writing</a><time datetime="2026-01-12T00:00:00.000Z">12 Jan 2026</time></div><h1>Trying to Install OpenWrt on My ISP’s Locked-Down WiFi Router</h1><img src="/_astro/router.BhUiwhj2_yREhS.webp" loading="eager" alt decoding="async" width="1440" height="810" class="cover"></div><div class="reader"><details open><summary><span>Contents</span></summary><div><a href="#hardware-reconnaissance--platform-analysis">Hardware Reconnaissance &amp; Platform Analysis</a><a href="#firmware-lockdown--configuration-backup-encryption">Firmware Lockdown &amp; Configuration Backup Encryption</a><a href="#gaining-root-access-via-encrypted-backup-tampering">Gaining Root Access via Encrypted Backup Tampering</a><a href="#uart-access--vendor-modified-u-boot">UART Access &amp; Vendor-Modified U-Boot</a><a href="#boot-process-watchdogs--nand-layout">Boot Process, Watchdogs &amp; NAND Layout</a><a href="#secure-boot-enforcement--fit-signature-verification">Secure Boot Enforcement &amp; FIT Signature Verification</a><a href="#immutable-filesystem--ab-firmware-redundancy">Immutable Filesystem &amp; A/B Firmware Redundancy</a><a href="#security-architecture-summary">Security Architecture Summary</a><a href="#lessons-learned">Lessons Learned</a></div></details><article class="prose"><figure>
-<img alt="UART output of the router booting" src="0006.avif" loading="lazy">
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trying to Install OpenWrt on My ISP’s Locked-Down WiFi Router · damianjude</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="canonical" href="https://damianjude.dev/posts/installing-openwrt-on-a-locked-isp-router/"><meta name="description" content="What the serial console told me about the firmware already running on my router."><meta property="og:title" content="Trying to Install OpenWrt on My ISP’s Locked-Down WiFi Router · damianjude"><meta property="og:description" content="What the serial console told me about the firmware already running on my router."><meta property="og:url" content="https://damianjude.dev/posts/installing-openwrt-on-a-locked-isp-router/"><meta property="og:type" content="article"><meta property="article:published_time" content="2026-01-12T00:00:00.000Z"><meta property="og:image" content="https://damianjude.dev/_astro/router.BhUiwhj2_146A5b.jpeg"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="/_astro/Layout.CjwUMNME.css"></head><body><a href="#content" class="skip">Skip to content</a><div class="frame"><header><a class="brand" href="/" aria-label="damianjude home">damian<span>jude</span></a><nav aria-label="Main"><a href="/">Home</a><a href="/posts/" aria-current="page">Writing</a><a href="/projects/">Projects</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><div class="heading"><div class="meta"><a href="/posts/">← Writing</a><time datetime="2026-01-12T00:00:00.000Z">12 Jan 2026</time></div><h1>Trying to Install OpenWrt on My ISP’s Locked-Down WiFi Router</h1><img src="/_astro/router.BhUiwhj2_yREhS.webp" loading="eager" alt decoding="async" width="1440" height="810" class="cover"></div><div class="reader"><details open><summary><span>Contents</span></summary><div><a href="#hardware-reconnaissance--platform-analysis">Hardware Reconnaissance &amp; Platform Analysis</a><a href="#firmware-lockdown--configuration-backup-encryption">Firmware Lockdown &amp; Configuration Backup Encryption</a><a href="#gaining-root-access-via-encrypted-backup-tampering">Gaining Root Access via Encrypted Backup Tampering</a><a href="#uart-access--vendor-modified-u-boot">UART Access &amp; Vendor-Modified U-Boot</a><a href="#boot-process-watchdogs--nand-layout">Boot Process, Watchdogs &amp; NAND Layout</a><a href="#secure-boot-enforcement--fit-signature-verification">Secure Boot Enforcement &amp; FIT Signature Verification</a><a href="#immutable-filesystem--ab-firmware-redundancy">Immutable Filesystem &amp; A/B Firmware Redundancy</a><a href="#security-architecture-summary">Security Architecture Summary</a><a href="#lessons-learned">Lessons Learned</a></div></details><article class="prose"><figure>
+<img alt="UART output of the router booting" src="0006.avif" width="1920" height="1080" loading="lazy">
 <figcaption>UART output of the router booting</figcaption>
 </figure>
 <p>Recently, I’ve been getting more into reverse-engineering, especially into embedded systems. So I decided to make my ISP’s WiFi router (which I won’t be naming for obvious reasons) the subject. I am a strong proponent of free software, and decided that it’s time I break free of the locked-down firmware imposed by my ISP. My original goal was to replace the OS on it with OpenWrt.</p>
 <h2 id="hardware-reconnaissance--platform-analysis">Hardware Reconnaissance &amp; Platform Analysis</h2>
 <p>As always, the first step is reconnaissance; I had to understand the platform. A physical teardown of the router shows that it has a MediaTek MTK7986 (Filogic 830) SoC, whose reference boards are compatible with OpenWrt 24.10.x, so I downloaded the OpenWrt initramfs-kernel image.</p>
 <figure>
-<img src="0001.avif" alt="Router teardown photograph 1" loading="lazy">
-<img src="0002.avif" alt="Router teardown photograph 2" loading="lazy">
+<img src="0001.avif" alt="Router teardown photograph 1" width="2772" height="2709" loading="lazy">
+<img src="0002.avif" alt="Router teardown photograph 2" width="2529" height="2515" loading="lazy">
 <figcaption>Teardown of the router (front and back)</figcaption>
 </figure>
 <h2 id="firmware-lockdown--configuration-backup-encryption">Firmware Lockdown &amp; Configuration Backup Encryption</h2>
@@ -17,8 +17,8 @@
 <h2 id="uart-access--vendor-modified-u-boot">UART Access &amp; Vendor-Modified U-Boot</h2>
 <p>Earlier, I had already soldered headers onto the router’s UART. Using a CP2102 USB-to-TTL adapter and <code>tio</code>, I gained access to the router’s serial debug interface which prompted for the username and password for access to U-Boot. Implying that this is a vendor-modified U-Boot build, as stock U-Boot does not implement authentication.</p>
 <figure>
-<img src="0003.avif" alt="Router teardown photograph 3" loading="lazy">
-<img src="0004.avif" alt="Router teardown photograph 4" loading="lazy">
+<img src="0003.avif" alt="Router teardown photograph 3" width="3024" height="4032" loading="lazy">
+<img src="0004.avif" alt="Router teardown photograph 4" width="3024" height="3730" loading="lazy">
 <figcaption>Soldering headers on the router’s UART port (front and back)</figcaption>
 </figure>
 <h2 id="boot-process-watchdogs--nand-layout">Boot Process, Watchdogs &amp; NAND Layout</h2>
@@ -85,11 +85,124 @@ Warning: ethernet@15100000 (eth0) using random MAC address - 00:1A:2B:3C:4D:5E
 <p>At this point, I had reached a dead end. Flashing the NAND directly using an SPI programmer would not help for unsigned firmware, as the ROM will only execute a signed BL2 (NAND is not encrypted). The only way forward would be to find a SoC-specific exploit or hardware fault injection, both of which are well beyond the scope of this project. Bypassing secure boot would shift the project from firmware RE to hardware security research.</p>
 <p>While I didn’t achieve my original goal of running OpenWrt, this project was far from a failure. It was a valuable learning experience, especially as a first exposure to embedded systems, low-level firmware, and hands-on hardware work such as soldering. It was well worth the Rs. 800 I spent on tools for this. I did learn about ARM architecture, Trusted boot chains and MediaTek’s secure boot design, FIT images, DTBs, and initramfs handling, U-Boot and UART.</p>
 <figure>
-<img alt="Tools and workbench used for the router teardown" src="0005.avif" loading="lazy">
+<img alt="Tools and workbench used for the router teardown" src="0005.avif" width="3024" height="3870" loading="lazy">
 <figcaption>Tools and setup used for the project</figcaption>
 </figure>
 <p>Overall, despite its ups and downs, this was a valuable learning experience, and one that I’ll carry forward into future projects.</p>
-<a href="#content">Back to top ↑</a></article></div></main><footer><span>Damian Jude M</span><a href="https://github.com/damianjude">GitHub ↗︎</a><a href="https://www.linkedin.com/in/damianjude">LinkedIn ↗︎</a></footer></div><a class="page-return" href="#content" aria-label="Back to top">↑</a><script data-cfasync="false" type="module">
+<a href="#content">Back to top ↑</a></article></div><script data-cfasync="false" type="module">
+    const toc = document.querySelector('.reader > details')
+    if (toc) {
+      const mobile = matchMedia('(max-width: 900px)')
+      const reader = toc.parentElement
+      const header = document.querySelector('header')
+      const summary = toc.querySelector('summary')
+      const label = summary.querySelector('span')
+      const entries = Array.from(toc.querySelectorAll('a'), link => ({
+        link,
+        heading: document.getElementById(decodeURIComponent(link.hash.slice(1))),
+      })).filter(entry => entry.heading)
+      let current
+
+      const revealCurrent = () => {
+        if (!toc.open || !current) return
+        const panel = mobile.matches ? current.parentElement : toc
+        const bounds = panel.getBoundingClientRect()
+        const item = current.getBoundingClientRect()
+        if (item.top < bounds.top) panel.scrollTop += item.top - bounds.top
+        else if (item.bottom > bounds.bottom) panel.scrollTop += item.bottom - bounds.bottom
+      }
+
+      const updateSection = () => {
+        const threshold = header.offsetHeight + 32
+        const atEnd =
+          window.scrollY > 0 &&
+          window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1
+        const active = entries.findLast(({ heading }) =>
+          (mobile.matches || heading.tagName === 'H2') &&
+          (atEnd || heading.getBoundingClientRect().top <= threshold)
+        )?.link
+        if (active === current) return
+        current?.removeAttribute('aria-current')
+        current = active
+        current?.setAttribute('aria-current', 'location')
+        label.textContent = mobile.matches && current ? current.textContent : 'Contents'
+        revealCurrent()
+      }
+
+      const panel = toc.querySelector('div')
+      const animateContents = (closing) => {
+        toc.classList.toggle('closing', closing)
+        const start = getComputedStyle(panel)
+        const from = closing || panel.getAnimations().length
+          ? { opacity: start.opacity, clipPath: start.clipPath === 'none' ? 'inset(0)' : start.clipPath }
+          : { opacity: 0, clipPath: 'inset(0 0 100%)' }
+        panel.getAnimations().forEach(animation => animation.cancel())
+        const animation = panel.animate([from, {
+          opacity: closing ? 0 : 1,
+          clipPath: closing ? 'inset(0 0 100%)' : 'inset(0)',
+        }], {
+          duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 160,
+          easing: 'ease-out',
+        })
+        if (closing) animation.onfinish = () => {
+          toc.open = false
+          toc.classList.remove('closing')
+        }
+      }
+
+      const placeContents = () => {
+        panel.getAnimations().forEach(animation => animation.cancel())
+        toc.classList.remove('closing')
+        toc.open = !mobile.matches
+        if (mobile.matches) header.append(toc)
+        else reader.prepend(toc)
+        label.textContent = 'Contents'
+        current?.removeAttribute('aria-current')
+        current = undefined
+        updateSection()
+      }
+      placeContents()
+      if (mobile.matches && location.hash) {
+        document.documentElement.style.setProperty('--header-height', header.offsetHeight + 'px')
+        if (!['back_forward', 'reload'].includes(performance.getEntriesByType('navigation')[0]?.type)) {
+          let target = null
+          try {
+            target = document.getElementById(decodeURIComponent(location.hash.slice(1)))
+          } catch {}
+          if (target) {
+            target.scrollIntoView()
+            updateSection()
+          }
+        }
+      }
+      toc.addEventListener('toggle', revealCurrent)
+      window.addEventListener('scroll', updateSection)
+      window.addEventListener('resize', updateSection)
+      window.addEventListener('load', updateSection)
+      mobile.addEventListener('change', placeContents)
+      document.addEventListener('click', event => {
+        if (!mobile.matches) return
+        if (event.target instanceof Element && event.target.closest('summary') === summary) {
+          event.preventDefault()
+          const closing = toc.open && !toc.classList.contains('closing')
+          toc.open = true
+          animateContents(closing)
+        } else if (
+          toc.open &&
+          !toc.classList.contains('closing') &&
+          (!panel.contains(event.target) || (event.target instanceof Element && event.target.closest('a')))
+        ) {
+          animateContents(true)
+        }
+      })
+      document.addEventListener('keydown', event => {
+        if (mobile.matches && toc.open && !toc.classList.contains('closing') && event.key === 'Escape') {
+          animateContents(true)
+          summary.focus()
+        }
+      })
+    }
+  </script></main><footer><span>Damian Jude M</span><a href="https://github.com/damianjude">GitHub ↗︎</a><a href="https://www.linkedin.com/in/damianjude">LinkedIn ↗︎</a></footer></div><a class="page-return" href="#content" aria-label="Return to top of page" hidden>↑</a><script data-cfasync="false" type="module">
       const header = document.querySelector('header')
       new ResizeObserver(() => {
         document.documentElement.style.setProperty('--header-height', header.offsetHeight + 'px')
@@ -131,9 +244,12 @@ Warning: ethernet@15100000 (eth0) using random MAC address - 00:1A:2B:3C:4D:5E
             if (location.hash !== link.hash) history.pushState(null, '', link.hash)
             target.tabIndex = -1
             const margin = parseFloat(getComputedStyle(target).scrollMarginTop)
-            to = Math.min(
-              from + target.getBoundingClientRect().top - header.offsetHeight - margin,
-              document.documentElement.scrollHeight - window.innerHeight
+            to = Math.max(
+              0,
+              Math.min(
+                from + target.getBoundingClientRect().top - header.offsetHeight - margin,
+                document.documentElement.scrollHeight - window.innerHeight
+              )
             )
           }
           target.focus({ preventScroll: true })
@@ -150,97 +266,4 @@ Warning: ethernet@15100000 (eth0) using random MAC address - 00:1A:2B:3C:4D:5E
           frame = requestAnimationFrame(step)
         })
       })
-    </script></body></html><script data-cfasync="false" type="module">
-  const toc = document.querySelector('.reader > details')
-  if (toc) {
-    const mobile = matchMedia('(max-width: 900px)')
-    const reader = toc.parentElement
-    const header = document.querySelector('header')
-    const label = toc.querySelector('summary span')
-    const entries = Array.from(toc.querySelectorAll('a'), link => ({
-      link,
-      heading: document.getElementById(decodeURIComponent(link.hash.slice(1))),
-    }))
-    let current
-
-    const revealCurrent = () => {
-      if (!toc.open || !current) return
-      const panel = mobile.matches ? current.parentElement : toc
-      const bounds = panel.getBoundingClientRect()
-      const item = current.getBoundingClientRect()
-      if (item.top < bounds.top) panel.scrollTop += item.top - bounds.top
-      else if (item.bottom > bounds.bottom) panel.scrollTop += item.bottom - bounds.bottom
-    }
-
-    const updateSection = () => {
-      const threshold = header.offsetHeight + 32
-      const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1
-      const active = entries.findLast(({ heading }) =>
-        (mobile.matches || heading.tagName === 'H2') &&
-        (atEnd || heading.getBoundingClientRect().top <= threshold)
-      )?.link
-      if (active === current) return
-      current?.removeAttribute('aria-current')
-      current = active
-      current?.setAttribute('aria-current', 'location')
-      label.textContent = mobile.matches && current ? current.textContent : 'Contents'
-      revealCurrent()
-    }
-
-    const panel = toc.querySelector('div')
-    const animateContents = (closing) => {
-      toc.classList.toggle('closing', closing)
-      const start = getComputedStyle(panel)
-      const from = closing || panel.getAnimations().length
-        ? { opacity: start.opacity, clipPath: start.clipPath === 'none' ? 'inset(0)' : start.clipPath }
-        : { opacity: 0, clipPath: 'inset(0 0 100%)' }
-      panel.getAnimations().forEach(animation => animation.cancel())
-      const animation = panel.animate([from, {
-        opacity: closing ? 0 : 1,
-        clipPath: closing ? 'inset(0 0 100%)' : 'inset(0)',
-      }], {
-        duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 160,
-        easing: 'ease-out',
-      })
-      if (closing) animation.onfinish = () => {
-        toc.open = false
-        toc.classList.remove('closing')
-      }
-    }
-
-    const placeContents = () => {
-      panel.getAnimations().forEach(animation => animation.cancel())
-      toc.classList.remove('closing')
-      toc.open = !mobile.matches
-      if (mobile.matches) header.append(toc)
-      else reader.prepend(toc)
-      label.textContent = 'Contents'
-      current?.removeAttribute('aria-current')
-      current = undefined
-      updateSection()
-    }
-    placeContents()
-    toc.addEventListener('toggle', revealCurrent)
-    window.addEventListener('scroll', updateSection)
-    window.addEventListener('resize', updateSection)
-    window.addEventListener('load', updateSection)
-    mobile.addEventListener('change', placeContents)
-    document.addEventListener('click', event => {
-      if (!mobile.matches) return
-      if (event.target.closest('summary')) {
-        event.preventDefault()
-        const closing = toc.open && !toc.classList.contains('closing')
-        toc.open = true
-        animateContents(closing)
-      } else if (toc.open && !toc.classList.contains('closing')) {
-        animateContents(true)
-      }
-    })
-    document.addEventListener('keydown', event => {
-      if (mobile.matches && toc.open && event.key === 'Escape') {
-        animateContents(true)
-        toc.querySelector('summary').focus()
-      }
-    })
-  }
-</script>
+    </script></body></html>
