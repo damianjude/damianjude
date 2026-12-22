@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="560" viewBox="0 0 1120 560" role="img" aria-labelledby="title desc">
+<title id="title">Record slots determine the media file</title><desc id="desc">Video has 256 index slots per container, pictures have 4096. Integer division of the original zero-based slot (including empty slots) locates the container.</desc>
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8 Z" fill="#52616B"/></marker><pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" x2="0" y1="0" y2="10" stroke="#D8A39B" stroke-width="3"/></pattern><pattern id="padding" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" x2="0" y1="0" y2="9" stroke="#DAB884" stroke-width="2"/></pattern></defs>
+<rect x="1" y="1" width="1118" height="558" rx="18" fill="#FCFCFA" stroke="#CDD5D9" stroke-width="1.5"/>
+<text x="48" y="59" font-family="Inter, Arial, sans-serif" font-size="32" font-weight="700" fill="#182630" text-anchor="start">Record slots determine the media file</text>
+<text x="48" y="116" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="700" fill="#235EAD" text-anchor="start">Video  •  256 slots per container</text>
+<rect x="48" y="136" width="330" height="54" rx="5" fill="#E8F0FB" stroke="#235EAD" stroke-width="1.5"/>
+<text x="213" y="170" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="22" font-weight="700" fill="#235EAD" text-anchor="middle">0 – 255</text>
+<line x1="213" y1="190" x2="213" y2="216" stroke="#52616B" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="48" y="221" width="330" height="54" rx="9" fill="#FFFFFF" stroke="#CDD5D9" stroke-width="1.5"/>
+<text x="213.0" y="255.0" font-family="Inter, Arial, sans-serif" font-size="23" font-weight="700" fill="#182630" text-anchor="middle">hiv00000.mp4</text>
+<rect x="393" y="136" width="330" height="54" rx="5" fill="#E8F0FB" stroke="#235EAD" stroke-width="1.5"/>
+<text x="558" y="170" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="22" font-weight="700" fill="#235EAD" text-anchor="middle">256 – 511</text>
+<line x1="558" y1="190" x2="558" y2="216" stroke="#52616B" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="393" y="221" width="330" height="54" rx="9" fill="#FFFFFF" stroke="#CDD5D9" stroke-width="1.5"/>
+<text x="558.0" y="255.0" font-family="Inter, Arial, sans-serif" font-size="23" font-weight="700" fill="#182630" text-anchor="middle">hiv00001.mp4</text>
+<rect x="738" y="136" width="330" height="54" rx="5" fill="#E8F0FB" stroke="#235EAD" stroke-width="1.5"/>
+<text x="903" y="170" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="22" font-weight="700" fill="#235EAD" text-anchor="middle">512 – 767</text>
+<line x1="903" y1="190" x2="903" y2="216" stroke="#52616B" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="738" y="221" width="330" height="54" rx="9" fill="#FFFFFF" stroke="#CDD5D9" stroke-width="1.5"/>
+<text x="903.0" y="255.0" font-family="Inter, Arial, sans-serif" font-size="23" font-weight="700" fill="#182630" text-anchor="middle">hiv00002.mp4</text>
+<text x="48" y="318" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="700" fill="#7042A8" text-anchor="start">Pictures  •  4,096 slots per container</text>
+<rect x="48" y="338" width="330" height="54" rx="5" fill="#F1EAF9" stroke="#7042A8" stroke-width="1.5"/>
+<text x="213" y="372" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="22" font-weight="700" fill="#7042A8" text-anchor="middle">0 – 4,095</text>
+<line x1="213" y1="392" x2="213" y2="418" stroke="#52616B" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="48" y="423" width="330" height="54" rx="9" fill="#FFFFFF" stroke="#CDD5D9" stroke-width="1.5"/>
+<text x="213.0" y="457.0" font-family="Inter, Arial, sans-serif" font-size="23" font-weight="700" fill="#182630" text-anchor="middle">hiv00000.pic</text>
+<rect x="393" y="338" width="330" height="54" rx="5" fill="#F1EAF9" stroke="#7042A8" stroke-width="1.5"/>
+<text x="558" y="372" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="22" font-weight="700" fill="#7042A8" text-anchor="middle">4,096 – 8,191</text>
+<line x1="558" y1="392" x2="558" y2="418" stroke="#52616B" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="393" y="423" width="330" height="54" rx="9" fill="#FFFFFF" stroke="#CDD5D9" stroke-width="1.5"/>
+<text x="558.0" y="457.0" font-family="Inter, Arial, sans-serif" font-size="23" font-weight="700" fill="#182630" text-anchor="middle">hiv00001.pic</text>
+<rect x="738" y="338" width="330" height="54" rx="5" fill="#F1EAF9" stroke="#7042A8" stroke-width="1.5"/>
+<text x="903" y="372" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="22" font-weight="700" fill="#7042A8" text-anchor="middle">8,192 – 12,287</text>
+<line x1="903" y1="392" x2="903" y2="418" stroke="#52616B" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="738" y="423" width="330" height="54" rx="9" fill="#FFFFFF" stroke="#CDD5D9" stroke-width="1.5"/>
+<text x="903.0" y="457.0" font-family="Inter, Arial, sans-serif" font-size="23" font-weight="700" fill="#182630" text-anchor="middle">hiv00002.pic</text>
+<rect x="48" y="512" width="1024" height="34" rx="5" fill="#FFF0D9" stroke="none" stroke-width="1.5"/>
+<text x="560" y="536" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="650" fill="#A35B12" text-anchor="middle">container = original_slot // slots_per_container  ·  Empty slots still count.</text>
+</svg>

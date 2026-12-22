@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="505" viewBox="0 0 1120 505" role="img" aria-labelledby="title desc">
+<title id="title">Recording starts align to 512-byte boundaries</title><desc id="desc">The first event ends 192 bytes into a 512-byte block. There is a 320-byte gap until the next event starts at the following 512-byte boundary. Observed end 149882048 and start 149882368.</desc>
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8 Z" fill="#52616B"/></marker><pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" x2="0" y1="0" y2="10" stroke="#D8A39B" stroke-width="3"/></pattern><pattern id="padding" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" x2="0" y1="0" y2="9" stroke="#DAB884" stroke-width="2"/></pattern></defs>
+<rect x="1" y="1" width="1118" height="503" rx="18" fill="#FCFCFA" stroke="#CDD5D9" stroke-width="1.5"/>
+<text x="48" y="59" font-family="Inter, Arial, sans-serif" font-size="32" font-weight="700" fill="#182630" text-anchor="start">Recording starts align to 512-byte boundaries</text>
+<text x="48" y="111" font-family="Inter, Arial, sans-serif" font-size="21" font-weight="400" fill="#52616B" text-anchor="start">Zoomed view around a boundary in hiv00019.mp4</text>
+<rect x="48" y="200" width="152" height="105" rx="0" fill="#E8F0FB" stroke="#235EAD" stroke-width="1.5"/>
+<rect x="200" y="200" width="217.5" height="105" rx="0" fill="#E8F0FB" stroke="#235EAD" stroke-width="1.5"/>
+<rect x="417.5" y="200" width="362.5" height="105" rx="0" fill="#FFF0D9" stroke="#A35B12" stroke-width="1.5"/>
+<rect x="417.5" y="200" width="362.5" height="105" rx="0" fill="url(#padding)" stroke="none" stroke-width="1.5"/>
+<rect x="780" y="200" width="292" height="105" rx="0" fill="#E4F4EE" stroke="#087F71" stroke-width="1.5"/>
+<text x="232.75" y="246" font-family="Inter, Arial, sans-serif" font-size="25" font-weight="700" fill="#235EAD" text-anchor="middle">Recording 1</text>
+<text x="598.75" y="246" font-family="Inter, Arial, sans-serif" font-size="25" font-weight="700" fill="#A35B12" text-anchor="middle">Alignment gap</text>
+<text x="598.75" y="276" font-family="Inter, Arial, sans-serif" font-size="23" font-weight="600" fill="#A35B12" text-anchor="middle">320 B</text>
+<text x="926.0" y="246" font-family="Inter, Arial, sans-serif" font-size="25" font-weight="700" fill="#087F71" text-anchor="middle">Recording 2</text>
+<line x1="200" y1="162" x2="200" y2="326" stroke="#182630" stroke-width="2" stroke-dasharray="5 4"/>
+<line x1="780" y1="162" x2="780" y2="326" stroke="#182630" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="200" y="151" font-family="Inter, Arial, sans-serif" font-size="19" font-weight="600" fill="#182630" text-anchor="middle">512-byte boundary</text>
+<text x="780" y="151" font-family="Inter, Arial, sans-serif" font-size="19" font-weight="700" fill="#087F71" text-anchor="middle">Next boundary</text>
+<line x1="417.5" y1="189" x2="417.5" y2="332" stroke="#235EAD" stroke-width="2"/>
+<text x="417.5" y="179" font-family="Inter, Arial, sans-serif" font-size="19" font-weight="700" fill="#235EAD" text-anchor="middle">End</text>
+<text x="417.5" y="353" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="21" font-weight="650" fill="#235EAD" text-anchor="middle">149,882,048</text>
+<text x="780" y="353" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="21" font-weight="650" fill="#087F71" text-anchor="middle">149,882,368</text>
+<path d="M200 380 V392 H417.5 V380" fill="none" stroke="#235EAD" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="308.75" y="423" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="600" fill="#235EAD" text-anchor="middle">192 B</text>
+<path d="M200 435 V445 H780 V435" fill="none" stroke="#52616B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="490.0" y="470" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="600" fill="#52616B" text-anchor="middle">One full 512-byte block</text>
+</svg>

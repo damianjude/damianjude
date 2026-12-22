@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="471" viewBox="0 0 1120 471" role="img" aria-labelledby="title desc">
+<title id="title">Extracting a JPEG from a .pic container</title><desc id="desc">The indexed range covers bytes 0 through 27351. FF D8 starts the JPEG; FF D9 occupies offsets 27348 and 27349. Two bytes outside the image are trimmed. Output length is 27350 bytes.</desc>
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8 Z" fill="#52616B"/></marker><pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" x2="0" y1="0" y2="10" stroke="#D8A39B" stroke-width="3"/></pattern><pattern id="padding" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" x2="0" y1="0" y2="9" stroke="#DAB884" stroke-width="2"/></pattern></defs>
+<rect x="1" y="1" width="1118" height="469" rx="18" fill="#FCFCFA" stroke="#CDD5D9" stroke-width="1.5"/>
+<text x="48" y="59" font-family="Inter, Arial, sans-serif" font-size="32" font-weight="700" fill="#182630" text-anchor="start">Extracting a JPEG from a .pic container</text>
+<text x="48" y="112" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="23" font-weight="700" fill="#7042A8" text-anchor="start">Indexed range: [0, 27,352)</text>
+<rect x="48" y="142" width="1024" height="86" rx="5" fill="#F1EAF9" stroke="#7042A8" stroke-width="1.5"/>
+<rect x="48" y="142" width="145" height="86" rx="0" fill="#F1EAF9" stroke="#7042A8" stroke-width="1.5"/>
+<text x="120.5" y="177" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="23" font-weight="700" fill="#7042A8" text-anchor="middle">FF D8</text>
+<text x="120.5" y="206" font-family="Inter, Arial, sans-serif" font-size="19" font-weight="600" fill="#7042A8" text-anchor="middle">SOI</text>
+<rect x="193" y="142" width="604" height="86" rx="0" fill="#F1EAF9" stroke="#7042A8" stroke-width="1.5"/>
+<text x="495.0" y="177" font-family="Inter, Arial, sans-serif" font-size="23" font-weight="700" fill="#7042A8" text-anchor="middle">JPEG data</text>
+<text x="495.0" y="206" font-family="Inter, Arial, sans-serif" font-size="19" font-weight="600" fill="#7042A8" text-anchor="middle">…</text>
+<rect x="797" y="142" width="150" height="86" rx="0" fill="#E4F4EE" stroke="#087F71" stroke-width="1.5"/>
+<text x="872.0" y="177" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="23" font-weight="700" fill="#087F71" text-anchor="middle">FF D9</text>
+<text x="872.0" y="206" font-family="Inter, Arial, sans-serif" font-size="19" font-weight="600" fill="#087F71" text-anchor="middle">EOI</text>
+<rect x="947" y="142" width="125" height="86" rx="0" fill="#FFF0D9" stroke="#A35B12" stroke-width="1.5"/>
+<text x="1009.5" y="177" font-family="Inter, Arial, sans-serif" font-size="23" font-weight="700" fill="#A35B12" text-anchor="middle">2 B</text>
+<text x="1009.5" y="206" font-family="Inter, Arial, sans-serif" font-size="19" font-weight="600" fill="#A35B12" text-anchor="middle">trim</text>
+<text x="48" y="254" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="19" font-weight="600" fill="#52616B" text-anchor="start">0</text>
+<text x="797" y="254" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="19" font-weight="600" fill="#52616B" text-anchor="middle">27,348</text>
+<text x="947" y="254" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="19" font-weight="600" fill="#52616B" text-anchor="middle">27,350</text>
+<text x="1072" y="254" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="19" font-weight="600" fill="#52616B" text-anchor="end">27,352</text>
+<path d="M48 278 V294 H947 V278" fill="none" stroke="#087F71" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="497" y="326" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="23" font-weight="700" fill="#087F71" text-anchor="middle">Keep raw[:eoi + 2] = 27,350 bytes</text>
+<path d="M1010 228 V294" fill="none" stroke="#52616B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<text x="1010" y="327" font-family="Inter, Arial, sans-serif" font-size="19" font-weight="700" fill="#A35B12" text-anchor="middle">Discard</text>
+<rect x="282" y="359" width="556" height="80" rx="9" fill="#E4F4EE" stroke="#087F71" stroke-width="1.5"/>
+<text x="560.0" y="401.0" font-family="Inter, Arial, sans-serif" font-size="23" font-weight="700" fill="#087F71" text-anchor="middle">example.jpg</text>
+<text x="560.0" y="424.0" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="400" fill="#52616B" text-anchor="middle">768 × 432  ·  baseline JPEG</text>
+</svg>

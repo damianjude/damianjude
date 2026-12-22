@@ -1,0 +1,92 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trying to Install OpenWrt on My ISP’s Locked-Down WiFi Router · damianjude</title><link rel="icon" type="image/svg+xml" href="/damianjude/favicon.svg"><link rel="canonical" href="https://damianjude.github.io/damianjude/posts/installing-openwrt-on-a-locked-isp-router/"><meta name="description" content="What the serial console told me about the firmware already running on my router."><meta property="og:title" content="Trying to Install OpenWrt on My ISP’s Locked-Down WiFi Router · damianjude"><meta property="og:description" content="What the serial console told me about the firmware already running on my router."><meta property="og:url" content="https://damianjude.github.io/damianjude/posts/installing-openwrt-on-a-locked-isp-router/"><meta property="og:type" content="article"><meta property="article:published_time" content="2026-01-12T00:00:00.000Z"><meta property="og:image" content="https://damianjude.github.io/damianjude/_astro/router.BhUiwhj2.avif"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="/damianjude/_astro/Layout.YuZMMUl3.css"></head><body><a href="#content" class="skip">Skip to content</a><div class="frame"><header><a class="brand" href="/damianjude/" aria-label="damianjude home">damian<span>jude</span></a><nav aria-label="Main"><a href="/damianjude/">Home</a><a href="/damianjude/posts/" aria-current="page">Writing</a><a href="/damianjude/projects/">Projects</a><a href="/damianjude/about/">About</a></nav></header><main id="content" tabindex="-1"><div class="heading"><div class="meta"><a href="/damianjude/posts/">← Writing</a><time datetime="2026-01-12T00:00:00.000Z">12 Jan 2026</time></div><h1>Trying to Install OpenWrt on My ISP’s Locked-Down WiFi Router</h1><img src="/damianjude/_astro/router.BhUiwhj2_Z2wHp2B.webp" loading="eager" alt decoding="async" width="1440" height="810" class="cover"></div><div class="reader"><details open><summary>Contents</summary><a href="#hardware-reconnaissance--platform-analysis">Hardware Reconnaissance &amp; Platform Analysis</a><a href="#firmware-lockdown--configuration-backup-encryption">Firmware Lockdown &amp; Configuration Backup Encryption</a><a href="#gaining-root-access-via-encrypted-backup-tampering">Gaining Root Access via Encrypted Backup Tampering</a><a href="#uart-access--vendor-modified-u-boot">UART Access &amp; Vendor-Modified U-Boot</a><a href="#boot-process-watchdogs--nand-layout">Boot Process, Watchdogs &amp; NAND Layout</a><a href="#secure-boot-enforcement--fit-signature-verification">Secure Boot Enforcement &amp; FIT Signature Verification</a><a href="#immutable-filesystem--ab-firmware-redundancy">Immutable Filesystem &amp; A/B Firmware Redundancy</a><a href="#security-architecture-summary">Security Architecture Summary</a><a href="#lessons-learned">Lessons Learned</a></details><article class="prose"><figure>
+<img alt="UART output of the router booting" src="0006.avif" loading="lazy">
+<figcaption>UART output of the router booting</figcaption>
+</figure>
+<p>Recently, I’ve been getting more into reverse-engineering, especially into embedded systems. So I decided to make my ISP’s WiFi router (which I won’t be naming for obvious reasons) the subject. I am a strong proponent of free software, and decided that it’s time I break free of the locked-down firmware imposed by my ISP. My original goal was to replace the OS on it with OpenWrt.</p>
+<h2 id="hardware-reconnaissance--platform-analysis">Hardware Reconnaissance &amp; Platform Analysis</h2>
+<p>As always, the first step is reconnaissance; I had to understand the platform. A physical teardown of the router shows that it has a MediaTek MTK7986 (Filogic 830) SoC, whose reference boards are compatible with OpenWrt 24.10.x, so I downloaded the OpenWrt initramfs-kernel image.</p>
+<figure>
+<img src="0001.avif" alt="Router teardown photograph 1" loading="lazy">
+<img src="0002.avif" alt="Router teardown photograph 2" loading="lazy">
+<figcaption>Teardown of the router (front and back)</figcaption>
+</figure>
+<h2 id="firmware-lockdown--configuration-backup-encryption">Firmware Lockdown &amp; Configuration Backup Encryption</h2>
+<p>However, the web dashboard doesn’t accept any firmware that isn’t signed by the ISP. So I had to find a workaround. While exploring the web dashboard, I noticed I could download the backup file which is in the form of a <code>.tar.gz</code>. Attempting to extract it with <code>tar -xzvf</code> failed. A <code>hexdump -C -n 16</code> of the backup file showed <code>53 61 6c 74 65 64 5f 5f</code> (corresponding to “Salted__”) indicating it has been OpenSSL encrypted using the password-based <code>enc</code> format. To understand how the backup was encrypted, I downloaded the router’s firmware image and used QEMU AArch64 static chroot. Running <code>strings</code> on <code>ccrypt</code>, which is the binary used for encryption, followed by <code>strace</code> showed that the command was <code>openssl enc -pbkdf2 -in encryptedfile -out decryptedfile -d -aes256 -k "/etc/server.key"</code>. (Yes, using <code>-k</code> instead of <code>-kfile</code>, meaning the literal string <code>"/etc/server.key"</code> is used as a password and expanded via PBKDF2 rather than reading key material from the file.)</p>
+<h2 id="gaining-root-access-via-encrypted-backup-tampering">Gaining Root Access via Encrypted Backup Tampering</h2>
+<p>It turns out that the backup file was a snapshot of the <code>/etc/</code> directory. I had to modify the <code>shadow</code>, <code>mwan3.user</code> and <code>dualwan</code> files to set my own root password that allows me to <code>dropbear</code> SSH into a <code>BusyBox</code> shell. I realised that even the ISP uses a snapshot of OpenWrt 21.02, which is good, considering ISPs predominantly use proprietary buildroots, but that means the ISP had effectively frozen the system on an older release with unpatched vulnerabilities.</p>
+<h2 id="uart-access--vendor-modified-u-boot">UART Access &amp; Vendor-Modified U-Boot</h2>
+<p>Earlier, I had already soldered headers onto the router’s UART. Using a CP2102 USB-to-TTL adapter and <code>tio</code>, I gained access to the router’s serial debug interface which prompted for the username and password for access to U-Boot. Implying that this is a vendor-modified U-Boot build, as stock U-Boot does not implement authentication.</p>
+<figure>
+<img src="0003.avif" alt="Router teardown photograph 3" loading="lazy">
+<img src="0004.avif" alt="Router teardown photograph 4" loading="lazy">
+<figcaption>Soldering headers on the router’s UART port (front and back)</figcaption>
+</figure>
+<h2 id="boot-process-watchdogs--nand-layout">Boot Process, Watchdogs &amp; NAND Layout</h2>
+<p>Looking through the UART output, I noticed many peculiar things about this router. There are two watchdogs, one runs early:</p>
+<pre><code>NOTICE: WDT: Cold boot
+NOTICE: WDT: disabled
+</code></pre>
+<p>This is the SoC hardware watchdog which is enabled by the boot ROM and then disabled by BL2 during early boot to prevent resets during long DRAM and NAND initialisation.</p>
+<p>A Linux watchdog also exists that is serviced by <code>procd</code> which resets the router if userland or kernel hangs for 31s, i.e. stops making forward progress.</p>
+<pre><code>mtk-wdt 1001c000.watchdog: Watchdog enabled (timeout=31 sec, nowayout=0)
+init: - watchdog -
+procd: - watchdog -
+</code></pre>
+<p>There are also 8 partitions on the NAND:</p>
+<pre><code>[    1.359897] 8 fixed-partitions partitions found on MTD device nmbm_spim_nand
+[    1.366942] Creating 8 MTD partitions on "nmbm_spim_nand":
+[    1.372424] 0x000000000000-0x000000100000 : "BL2"
+[    1.377649] 0x000000100000-0x000000180000 : "u-boot-env"
+[    1.383326] 0x000000180000-0x000000380000 : "Factory"
+[    1.388757] 0x000000380000-0x000000580000 : "FIP"
+[    1.393853] 0x000000580000-0x000009180000 : "ubi"
+[    1.399189] 0x000009180000-0x00000eb80000 : "ubi2"
+[    1.404542] 0x00000eb80000-0x00000ed80000 : "mfg"
+[    1.409629] 0x00000ed80000-0x00000ef80000 : "&lt;ISPname&gt;-Reserved"
+</code></pre>
+<p>Multiple random MAC addresses are also being generated intentionally. It implies that either the factory MAC is missing, or is being suppressed by ISP firmware (MACs have been replaced with <code>00:1A:2B:3C:4D:5E</code>):</p>
+<pre><code>[    0.999856] mtk_soc_eth 15100000.ethernet: generated random MAC address 00:1A:2B:3C:4D:5E
+...
+[    1.017862] mtk_soc_eth 15100000.ethernet: generated random MAC address 00:1A:2B:3C:4D:5E
+...
+Warning: ethernet@15100000 (eth0) using random MAC address - 00:1A:2B:3C:4D:5E
+</code></pre>
+<p>The WiFi firmware is also separate and vendor-opaque, the main CPU does not fully control radio behaviour and DFS is hard-coded here, so even if I did change it to OpenWrt that limits me to how far I can mod WiFi behaviour w/o signed blobs.</p>
+<pre><code>[    8.983061] platform 15010000.wed: WO Firmware Version: DEV_000000, Build Time: 20231228200534
+...
+[   11.626474] mt7986-wmac 18000000.wbsys: WM Firmware Version: ____000000, Build Time: 20240325151449
+...
+[   11.709017] mt7986-wmac 18000000.wbsys: WA Firmware Version: DEV_000000, Build Time: 20231228200519
+</code></pre>
+<p>There was also a debug level selector:</p>
+<pre><code>Press the [1], [2], [3] or [4] key and hit [enter] to select the debug level
+</code></pre>
+<p>All of this suggests that it is far from a vanilla OpenWrt build.</p>
+<p>While exploring the filesystem, a script named <code>etc/mfg/gm_mtc/gm_factory_init.sh</code> stood out and that contained the logic that generates the router’s U-Boot credentials, which by the way, is unique for each router. After rebooting, interrupting autoboot at the right moment, and authenticating, I finally reached the <code>MT7986&gt;</code> U-Boot prompt.</p>
+<p>The router has 512 MB of RAM and 256 MB of NAND flash. Pretty substantial for a router that at maximum handles about 20 devices.</p>
+<h2 id="secure-boot-enforcement--fit-signature-verification">Secure Boot Enforcement &amp; FIT Signature Verification</h2>
+<p>Using <code>loady</code>, I transferred the OpenWrt initramfs-kernel (~8 MB) into <code>0x48000000</code> memory, which took ~12 minutes (expected for YMODEM at 115200 baud), and attempted to boot it with <code>bootm 0x48000000</code> but it failed with <code>Failed to verify required signature Bad Data Hash</code> error. Implying that U-Boot enforces mandatory FIT signature verification, with the public key compiled into the bootloader. The legacy <code>verify=yes/no</code> mechanism does not exist.</p>
+<p>I decided to take an alternative approach with <code>booti 0x48000000 - 0x5f7fd620</code> which failed with <code>Bad Linux ARM64 Image magic!</code>. That’s weird, so I <code>iminfo</code>ed and found that it’s actually an FIT which is LZMA compressed. After manually extracting with <code>imxtract</code>, <code>cp.b</code> and <code>lzmadec</code> later, I <code>booti</code>ed again with the memory addresses of each, kernel, initramfs and DTB. However, despite multiple attempts, the kernel never presented a valid ARM64 Image header magic: <code>0x644d5241</code> (<code>ARMd</code>). It turns out the ISP-modified U-Boot does not provide a path to extract and boot FIT-integrated kernels correctly.</p>
+<p>Examining the full uninterrupted UART output shows that the router is pretty robust and secure for consumer equipment. The root of trust begins in the immutable ROM which loads and verifies BL2. The BL2 here uses <code>mbed TLS</code> for later stage verification. BL2 enforces rollback protection, and loads a RSA2048 (key embedded upstream in the boot chain) verified U-Boot, which in turn, enforces the FIT signature for OpenWrt.</p>
+<p>Boot chain:</p>
+<pre><code>ROM → BL2 (signed, rollback-protected) → U-Boot (signed) → Linux (signed FIT only) → SquashFS (immutable) → Overlay (disposable)
+</code></pre>
+<h2 id="immutable-filesystem--ab-firmware-redundancy">Immutable Filesystem &amp; A/B Firmware Redundancy</h2>
+<p>Also, the router uses an A/B firmware layout, that is, two separate firmware copies are maintained for redundancy, making it nearly impossible to brick the device by normal failures such as firmware updates, power loss or resetting the device.</p>
+<p>I confirmed the immutable SquashFS by <code>SSH</code>ing and running the age-old “delete System32” of Linux devices, <code>sudo rm -rf /</code>. <code>BusyBox</code> processed it and deleted the writable overlay since the root filesystem itself is immutable SquashFS. I was left with a non-working system (evidenced by the <code>inode</code> failures). After a reboot, the router was up and running. It did recover, and the router performed a factory reset, evidenced by the loss of my <code>SSH</code> and custom root password.</p>
+<h2 id="security-architecture-summary">Security Architecture Summary</h2>
+<p>This makes my router effectively unbrickable. I would have to break at least three independent measures:</p>
+<ol>
+<li>Secure boot chain (ROM, BL2, U-Boot)</li>
+<li>NMBM metadata</li>
+<li>A/B firmware redundancy</li>
+</ol>
+<h2 id="lessons-learned">Lessons Learned</h2>
+<p>At this point, I had reached a dead end. Flashing the NAND directly using an SPI programmer would not help for unsigned firmware, as the ROM will only execute a signed BL2 (NAND is not encrypted). The only way forward would be to find a SoC-specific exploit or hardware fault injection, both of which are well beyond the scope of this project. Bypassing secure boot would shift the project from firmware RE to hardware security research.</p>
+<p>While I didn’t achieve my original goal of running OpenWrt, this project was far from a failure. It was a valuable learning experience, especially as a first exposure to embedded systems, low-level firmware, and hands-on hardware work such as soldering. It was well worth the Rs. 800 I spent on tools for this. I did learn about ARM architecture, Trusted boot chains and MediaTek’s secure boot design, FIT images, DTBs, and initramfs handling, U-Boot and UART.</p>
+<figure>
+<img alt="Tools and workbench used for the router teardown" src="0005.avif" loading="lazy">
+<figcaption>Tools and setup used for the project</figcaption>
+</figure>
+<p>Overall, despite its ups and downs, this was a valuable learning experience, and one that I’ll carry forward into future projects.</p>
+<a href="#content">Back to top ↑</a></article></div></main><footer><span>Damian Jude M</span><a href="https://github.com/damianjude">GitHub ↗</a><a href="https://www.linkedin.com/in/damianjude">LinkedIn ↗</a></footer></div></body></html><script type="module">var e=document.querySelector(`.reader > details`);e&&matchMedia(`(max-width:900px)`).matches&&e.removeAttribute(`open`);</script>

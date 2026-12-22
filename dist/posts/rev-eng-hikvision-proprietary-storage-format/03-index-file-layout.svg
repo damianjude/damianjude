@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="630" viewBox="0 0 1120 630" role="img" aria-labelledby="title desc">
+<title id="title">The beginning of index00.bin</title><desc id="desc">The video index starts with a 1280-byte header, followed by 105 container records of 32 bytes. Its fixed-size segment table starts at 0x1220 and uses 96-byte records. Diagram not to scale.</desc>
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8 Z" fill="#52616B"/></marker><pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" x2="0" y1="0" y2="10" stroke="#D8A39B" stroke-width="3"/></pattern><pattern id="padding" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" x2="0" y1="0" y2="9" stroke="#DAB884" stroke-width="2"/></pattern></defs>
+<rect x="1" y="1" width="1118" height="628" rx="18" fill="#FCFCFA" stroke="#CDD5D9" stroke-width="1.5"/>
+<text x="48" y="59" font-family="Inter, Arial, sans-serif" font-size="32" font-weight="700" fill="#182630" text-anchor="start">The beginning of index00.bin</text>
+<text x="48" y="112" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="600" fill="#52616B" text-anchor="start">File offset</text>
+<text x="270" y="112" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="600" fill="#52616B" text-anchor="start">Contents</text>
+<text x="1068" y="112" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="600" fill="#52616B" text-anchor="end">Length</text>
+<text x="48" y="163" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="23" font-weight="700" fill="#235EAD" text-anchor="start">0x0000</text>
+<line x1="206" y1="130" x2="256" y2="130" stroke="#CDD5D9" stroke-width="2"/>
+<rect x="260" y="130" width="812" height="98" rx="0" fill="#E8F0FB" stroke="#235EAD" stroke-width="1.5"/>
+<text x="282" y="164" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="700" fill="#235EAD" text-anchor="start">Header</text>
+<text x="1048" y="164" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="24" font-weight="600" fill="#235EAD" text-anchor="end">1,280 B</text>
+<text x="282" y="200" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="400" fill="#52616B" text-anchor="start">First 24 bytes: counter, version, count, next, last</text>
+<text x="48" y="261" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="23" font-weight="700" fill="#52616B" text-anchor="start">0x0500</text>
+<line x1="206" y1="228" x2="256" y2="228" stroke="#CDD5D9" stroke-width="2"/>
+<rect x="260" y="228" width="812" height="115" rx="0" fill="#EDF0F1" stroke="#52616B" stroke-width="1.5"/>
+<text x="282" y="262" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="700" fill="#52616B" text-anchor="start">105 container records</text>
+<text x="1048" y="262" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="24" font-weight="600" fill="#52616B" text-anchor="end">3,360 B</text>
+<text x="282" y="298" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#52616B" text-anchor="start">105 × 32 bytes</text>
+<text x="48" y="376" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="23" font-weight="700" fill="#087F71" text-anchor="start">0x1220</text>
+<line x1="206" y1="343" x2="256" y2="343" stroke="#CDD5D9" stroke-width="2"/>
+<rect x="260" y="343" width="812" height="76" rx="0" fill="#E4F4EE" stroke="#087F71" stroke-width="1.5"/>
+<text x="282" y="377" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="700" fill="#087F71" text-anchor="start">Segment slot 0</text>
+<text x="1048" y="377" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="24" font-weight="600" fill="#087F71" text-anchor="end">96 B</text>
+<text x="48" y="452" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="23" font-weight="700" fill="#087F71" text-anchor="start">0x1280</text>
+<line x1="206" y1="419" x2="256" y2="419" stroke="#CDD5D9" stroke-width="2"/>
+<rect x="260" y="419" width="812" height="76" rx="0" fill="#E4F4EE" stroke="#087F71" stroke-width="1.5"/>
+<text x="282" y="453" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="700" fill="#087F71" text-anchor="start">Segment slot 1</text>
+<text x="1048" y="453" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="24" font-weight="600" fill="#087F71" text-anchor="end">96 B</text>
+<text x="48" y="528" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="23" font-weight="700" fill="#087F71" text-anchor="start">0x12E0</text>
+<line x1="206" y1="495" x2="256" y2="495" stroke="#CDD5D9" stroke-width="2"/>
+<rect x="260" y="495" width="812" height="76" rx="0" fill="#E4F4EE" stroke="#087F71" stroke-width="1.5"/>
+<text x="282" y="529" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="700" fill="#087F71" text-anchor="start">Segment slot 2</text>
+<text x="1048" y="529" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="24" font-weight="600" fill="#087F71" text-anchor="end">96 B</text>
+<text x="282" y="600" font-family="Inter, Arial, sans-serif" font-size="21" font-weight="400" fill="#52616B" text-anchor="start">… remaining segment slots</text>
+</svg>

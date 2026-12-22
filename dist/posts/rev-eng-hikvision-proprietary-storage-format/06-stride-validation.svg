@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="544" viewBox="0 0 1120 544" role="img" aria-labelledby="title desc">
+<title id="title">The record-size hypothesis, tested</title><desc id="desc">Both scans examine 26,880 index slots. The 80-byte scan yields 3,436 plausible metadata records and 139 matching MPEG-PS signatures; the 96-byte scan yields 20,446 and 17,955 respectively.</desc>
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8 Z" fill="#52616B"/></marker><pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" x2="0" y1="0" y2="10" stroke="#D8A39B" stroke-width="3"/></pattern><pattern id="padding" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" x2="0" y1="0" y2="9" stroke="#DAB884" stroke-width="2"/></pattern></defs>
+<rect x="1" y="1" width="1118" height="542" rx="18" fill="#FCFCFA" stroke="#CDD5D9" stroke-width="1.5"/>
+<text x="48" y="59" font-family="Inter, Arial, sans-serif" font-size="32" font-weight="700" fill="#182630" text-anchor="start">The record-size hypothesis, tested</text>
+<text x="48" y="106" font-family="Inter, Arial, sans-serif" font-size="21" font-weight="400" fill="#52616B" text-anchor="start">Same video index: 26,880 slots examined under each assumption</text>
+<rect x="48" y="128" width="22" height="22" rx="3" fill="#B4473C" stroke="none" stroke-width="1.5"/>
+<text x="82" y="146" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="600" fill="#182630" text-anchor="start">80-byte stride</text>
+<rect x="260" y="128" width="22" height="22" rx="3" fill="#087F71" stroke="none" stroke-width="1.5"/>
+<text x="294" y="146" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="600" fill="#182630" text-anchor="start">96-byte stride</text>
+<line x1="360.0" y1="188" x2="360.0" y2="397" stroke="#CDD5D9" stroke-width="1"/>
+<text x="360.0" y="426" font-family="Inter, Arial, sans-serif" font-size="17" font-weight="400" fill="#52616B" text-anchor="middle">0</text>
+<line x1="605.5357142857142" y1="188" x2="605.5357142857142" y2="397" stroke="#CDD5D9" stroke-width="1"/>
+<text x="605.5357142857142" y="426" font-family="Inter, Arial, sans-serif" font-size="17" font-weight="400" fill="#52616B" text-anchor="middle">10,000</text>
+<line x1="851.0714285714286" y1="188" x2="851.0714285714286" y2="397" stroke="#CDD5D9" stroke-width="1"/>
+<text x="851.0714285714286" y="426" font-family="Inter, Arial, sans-serif" font-size="17" font-weight="400" fill="#52616B" text-anchor="middle">20,000</text>
+<line x1="1020.0" y1="188" x2="1020.0" y2="397" stroke="#CDD5D9" stroke-width="1"/>
+<text x="1020.0" y="426" font-family="Inter, Arial, sans-serif" font-size="17" font-weight="400" fill="#52616B" text-anchor="middle">26,880</text>
+<text x="48" y="213" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="650" fill="#182630" text-anchor="start">Plausible</text>
+<text x="48" y="240" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="650" fill="#182630" text-anchor="start">metadata</text>
+<rect x="360" y="190" width="84.36607142857143" height="30" rx="2" fill="#B4473C" stroke="none" stroke-width="1.5"/>
+<text x="454.36607142857144" y="212" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="700" fill="#B4473C" text-anchor="start">3,436</text>
+<rect x="360" y="233" width="502.02232142857144" height="30" rx="2" fill="#087F71" stroke="none" stroke-width="1.5"/>
+<text x="872.0223214285714" y="255" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="700" fill="#087F71" text-anchor="start">20,446</text>
+<text x="48" y="325" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="650" fill="#182630" text-anchor="start">Matching MPEG-PS</text>
+<text x="48" y="352" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="650" fill="#182630" text-anchor="start">pack signatures</text>
+<rect x="360" y="302" width="3.4129464285714284" height="30" rx="2" fill="#B4473C" stroke="none" stroke-width="1.5"/>
+<text x="373.41294642857144" y="324" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="700" fill="#B4473C" text-anchor="start">139</text>
+<rect x="360" y="345" width="440.859375" height="30" rx="2" fill="#087F71" stroke="none" stroke-width="1.5"/>
+<text x="810.859375" y="367" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="700" fill="#087F71" text-anchor="start">17,955</text>
+<rect x="48" y="451" width="1024" height="61" rx="8" fill="#E4F4EE" stroke="none" stroke-width="1.5"/>
+<text x="70" y="488" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="700" fill="#087F71" text-anchor="start">≈129× as many matching signatures with 96-byte records</text>
+</svg>

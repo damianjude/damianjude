@@ -1,0 +1,394 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reverse Engineering EZVIZ/Hikvision&#39;s Proprietary Storage Format · damianjude</title><link rel="icon" type="image/svg+xml" href="/damianjude/favicon.svg"><link rel="canonical" href="https://damianjude.github.io/damianjude/posts/rev-eng-hikvision-proprietary-storage-format/"><meta name="description" content="How a binary index maps recordings on my doorbell’s microSD card, and how I extracted them offline."><meta property="og:title" content="Reverse Engineering EZVIZ/Hikvision's Proprietary Storage Format · damianjude"><meta property="og:description" content="How a binary index maps recordings on my doorbell’s microSD card, and how I extracted them offline."><meta property="og:url" content="https://damianjude.github.io/damianjude/posts/rev-eng-hikvision-proprietary-storage-format/"><meta property="og:type" content="article"><meta property="article:published_time" content="2026-12-21T00:00:00.000Z"><meta property="og:image" content="https://damianjude.github.io/damianjude/_astro/ezvizhp7.DCPvEbsx.avif"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="/damianjude/_astro/Layout.YuZMMUl3.css"></head><body><a href="#content" class="skip">Skip to content</a><div class="frame"><header><a class="brand" href="/damianjude/" aria-label="damianjude home">damian<span>jude</span></a><nav aria-label="Main"><a href="/damianjude/">Home</a><a href="/damianjude/posts/" aria-current="page">Writing</a><a href="/damianjude/projects/">Projects</a><a href="/damianjude/about/">About</a></nav></header><main id="content" tabindex="-1"><div class="heading"><div class="meta"><a href="/damianjude/posts/">← Writing</a><time datetime="2026-12-21T00:00:00.000Z">21 Dec 2026</time></div><h1>Reverse Engineering EZVIZ/Hikvision&#39;s Proprietary Storage Format</h1><img src="/damianjude/_astro/ezvizhp7.DCPvEbsx_oqoo4.webp" loading="eager" alt decoding="async" width="1440" height="810" class="cover"></div><div class="reader"><details open><summary>Contents</summary><a href="#why-i-wanted-an-offline-video-doorbell">Why I wanted an offline video doorbell</a><a href="#whats-on-the-microsd-card">What’s on the microSD card?</a><a href="#mp4-files-that-arent-mp4-files">MP4 files that aren’t MP4 files</a><a href="#investigating-the-binary-index">Investigating the binary index</a><a href="#extracting-the-first-recording">Extracting the first recording</a><a href="#the-80-byte-record-miscalculation">The 80-byte record miscalculation</a><a href="#circular-storage">Circular storage</a><a href="#extracting-picture-snapshots">Extracting picture snapshots</a><a href="#building-and-refining-ezhikstract">Building and refining ezhikstract</a><a href="#conclusion">Conclusion</a></details><article class="prose"><p>This article is long overdue since I had it planned in July, but it is a blessing in disguise. A lot of bug fixes and revisions later, I think I finally understand how this works.</p>
+<p>The terminal output and examples in this article are from experiments I reproduced on my microSD card in December, while looking back at the tool I started developing in July.</p>
+<p>This investigation is based on the storage format used by my EZVIZ HP7.</p>
+<p>The tool I developed is available at <a href=https://github.com/damianjude/ezhikstract>damianjude/ezhikstract</a>.</p>
+<p><img alt="EZVIZ HP7 Unboxing Timelapse" decoding=async loading=lazy src=EZVIZ-HP7-Unboxing-Timelapse.avif></p>
+<p style=text-align:center>EZVIZ HP7 Unboxing Timelapse</p>
+<h2 id="why-i-wanted-an-offline-video-doorbell">Why I wanted an offline video doorbell</h2>
+<p>I originally had a Zicom video doorbell that was given to me by the builder when my apartment was built. It held up over the years, but the video quality was bad, the indoor display was small and the resolution wasn&rsquo;t particularly good. Moreover, it didn&rsquo;t have local recording, and the light sensor or night-vision system was faulty, making the camera record in black and white throughout the day since it assumed that it was dark. The camera normally switches to its monochrome night mode and enables its infrared illumination when it gets dark. The audio was exceptionally bad to begin with, and eventually, as it degraded, two-way communication just stopped working. Finally, the screen stopped powering on altogether.</p>
+<p>I was on the lookout for a new doorbell. I was considering the <a href=https://store.google.com/us/product/nest_doorbell_wired_3rd_gen>Google Nest Doorbell (wired, 3rd gen)</a>. It is a hardwired 2K HDR smart video doorbell. The free tier has live streaming, smart object alerts and <a href=https://support.google.com/googlehome/answer/9219185>up to 6 hours of rolling event video previews of up to 10 seconds each</a>, not complete recordings. The &ldquo;up to&rdquo; wording is important here. I also wasn&rsquo;t particularly keen on depending on a company that has a history of <a href=https://arstechnica.com/gadgets/2019/08/nest-users-can-now-voluntarily-euthanize-their-accounts-switch-to-google/>changing service terms</a>, <a href=https://support.google.com/googlehome/answer/16233096>discontinuing services</a> and <a href=https://support.google.com/googlehome/answer/18956619>restructuring subscription plans</a>.</p>
+<p>I was also considering the Ring Wired Doorbell 2K Plus, with 2K video and a 140° field of view. But features like event recordings, up to 180 days of video history and person alerts are walled behind a subscription. At the time of writing, <a href=https://ring.com/plans>Ring&rsquo;s US plans</a> cost $4.99/mo for one device and $9.99/mo for multiple devices at one location. Also, the FTC brought a <a href=https://www.ftc.gov/news-events/news/press-releases/2023/05/ftc-says-ring-employees-illegally-surveilled-customers-failed-stop-hackers-taking-control-users>case against Ring over its employees&rsquo; access to customers&rsquo; videos and other privacy and security failures</a>.</p>
+<p>However, both of these doorbells were a no-no. I don&rsquo;t want to pay to use hardware that I already own. (PS: <a href="https://www.youtube.com/watch?v=zp19zbiuKTk">Louis Rossman: You will subscribe instead of own and you will like it!</a>)</p>
+<p>I moved on to a local setup involving a Reolink 2K Video Doorbell, a home server setup, <a href=https://frigate.video/>Frigate</a> and <a href=https://www.home-assistant.io/>Home Assistant</a>. That was too costly and time-consuming for me. Plus, the maintenance would eat up much of my time.</p>
+<p>So I settled on the <a href=https://www.ezviz.com/product/hp7/46757>EZVIZ HP7</a>. It is a 2K smart video doorbell with a 162° diagonal viewing angle, infrared night vision and a 7-inch touchscreen indoor monitor. It has an app for remote viewing, two-way communication through both the app and monitor, and support for local storage. To my surprise, EZVIZ provides you with practically everything you need to set it up, including mounting screws, a drilling template, a screwdriver and drywall anchors. The monitor was the main reason I bought it. I don&rsquo;t have to search for my phone while I&rsquo;m in the house.</p>
+<p>Anyway, I&rsquo;ve never connected it to the internet, and therefore don&rsquo;t use the app at all. I prefer local storage, since that is what was advertised on the website: &ldquo;You can secure your recorded videos on a local microSD card of up to 512 GB&mldr;&rdquo; In my configuration, it records motion events rather than continuously, using H.265. I set it up and tested it, and it worked perfectly. Very good video quality on the indoor monitor (and on the extracted videos and pictures too, more on that later), and very good audio quality with a loud indoor and outdoor speaker. I have an <a href=https://youtu.be/rG-kbb7lHn8>unboxing, installation and setup video</a> too.</p>
+<iframe loading="lazy" width=720 height=405 src=https://www.youtube-nocookie.com/embed/rG-kbb7lHn8 title="YouTube video player" frameborder=0 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy=strict-origin-when-cross-origin allowfullscreen></iframe>
+<p>And did I mention I inserted my 32 GB microSD card too?</p>
+<h2 id="whats-on-the-microsd-card">What’s on the microSD card?</h2>
+<p>So after a week of using it, I decided to extract my recordings. I powered off the device, removed the microSD card and inserted it into my computer, only to find the following files:</p>
+<pre><code class="language-bash">hiv00000.mp4    hiv00009.mp4    hiv00025.mp4    hiv00043.mp4    hiv00061.mp4    hiv00079.mp4    hiv00097.mp4
+hiv00000.pic    hiv00009.pic    hiv00026.mp4    hiv00044.mp4    hiv00062.mp4    hiv00080.mp4    hiv00098.mp4
+hiv00001.mp4    hiv00010.mp4    hiv00027.mp4    hiv00045.mp4    hiv00063.mp4    hiv00081.mp4    hiv00099.mp4
+hiv00001.pic    hiv00010.pic    hiv00028.mp4    hiv00046.mp4    hiv00064.mp4    hiv00082.mp4    hiv00100.mp4
+hiv00002.mp4    hiv00011.mp4    hiv00029.mp4    hiv00047.mp4    hiv00065.mp4    hiv00083.mp4    hiv00101.mp4
+hiv00002.pic    hiv00012.mp4    hiv00030.mp4    hiv00048.mp4    hiv00066.mp4    hiv00084.mp4    hiv00102.mp4
+hiv00003.mp4    hiv00013.mp4    hiv00031.mp4    hiv00049.mp4    hiv00067.mp4    hiv00085.mp4    hiv00103.mp4
+hiv00003.pic    hiv00014.mp4    hiv00032.mp4    hiv00050.mp4    hiv00068.mp4    hiv00086.mp4    hiv00104.mp4
+hiv00004.mp4    hiv00015.mp4    hiv00033.mp4    hiv00051.mp4    hiv00069.mp4    hiv00087.mp4    index00.bin
+hiv00004.pic    hiv00016.mp4    hiv00034.mp4    hiv00052.mp4    hiv00070.mp4    hiv00088.mp4    index00p.bin
+hiv00005.mp4    hiv00017.mp4    hiv00035.mp4    hiv00053.mp4    hiv00071.mp4    hiv00089.mp4    index01.bin
+hiv00005.pic    hiv00018.mp4    hiv00036.mp4    hiv00054.mp4    hiv00072.mp4    hiv00090.mp4    index01p.bin
+hiv00006.mp4    hiv00019.mp4    hiv00037.mp4    hiv00055.mp4    hiv00073.mp4    hiv00091.mp4    logCurFile.bin
+hiv00006.pic    hiv00020.mp4    hiv00038.mp4    hiv00056.mp4    hiv00074.mp4    hiv00092.mp4    logMainFile.bin
+hiv00007.mp4    hiv00021.mp4    hiv00039.mp4    hiv00057.mp4    hiv00075.mp4    hiv00093.mp4
+hiv00007.pic    hiv00022.mp4    hiv00040.mp4    hiv00058.mp4    hiv00076.mp4    hiv00094.mp4
+hiv00008.mp4    hiv00023.mp4    hiv00041.mp4    hiv00059.mp4    hiv00077.mp4    hiv00095.mp4
+hiv00008.pic    hiv00024.mp4    hiv00042.mp4    hiv00060.mp4    hiv00078.mp4    hiv00096.mp4
+</code></pre>
+<p>The <code>.mp4</code> files play normally in VLC Media Player at first, but the video freezes after some time or when seeking. The duration indicator also shows an absurdly long duration of over 16 hours for a relatively small file. Upon searching the web, I found that <a href=https://support.ezviz.com.au/support/solutions/articles/154000258623-how-can-i-view-the-video-recorded-in-sd-card->EZVIZ recommends VSPlayer or its MP4 player</a> to play recordings directly from the microSD card. However, users have <a href=https://www.use-ip.co.uk/forum/threads/vsplayer-for-mac-white-band.10336/>reported issues with VSPlayer on macOS</a>, including crashes on Sonoma. The other download appears to be a Windows build of the open-source <a href=https://mpc-hc.org/downloads/>MPC-HC 1.7.13</a>, rather than a cross-platform tool for extracting and organising recordings.</p>
+<p>This is not the experience I signed up for. I was expecting some ordinary video files with a simple directory structure, and it was this instead.</p>
+<p>I looked online but didn&rsquo;t find many free and open-source tools for extracting recordings from my specific EZVIZ device. I did find <a href=https://github.com/Bobsilvio/ezviz_hp7>Bobsilvio/ezviz_hp7</a>, a Home Assistant integration. It supports direct LAN streaming, but its setup still requires an EZVIZ account and authentication through the EZVIZ API. It doesn&rsquo;t solve my problem of extracting recordings from a microSD card on a completely offline device.</p>
+<p>So I decided to develop a tool to extract video from the microSD card locally.</p>
+<h2 id="mp4-files-that-arent-mp4-files">MP4 files that aren’t MP4 files</h2>
+<p>Let&rsquo;s start by analysing the media format. Upon running <code>file hiv00000.mp4</code>, I got <code>hiv00000.mp4: MPEG sequence, v2, program multiplex</code>. This differs from the expected <code>ISO Media, MP4 Base Media v1 [ISO 14496-12:2003]</code> output, indicating that this isn&rsquo;t a conventional MP4 container. So I decided to run <code>ffprobe</code>:</p>
+<pre><code class="language-bash">mac@Mac sdCard % ffprobe -v error \
+  -show_entries format=format_name,format_long_name,duration,size \
+  -show_entries stream=codec_name,codec_type,width,height,r_frame_rate,sample_rate,channels \
+  hiv00000.mp4
+[STREAM]
+codec_name=hevc
+codec_type=video
+width=2048
+height=1296
+r_frame_rate=15/1
+[/STREAM]
+[STREAM]
+codec_name=aac
+codec_type=audio
+sample_rate=16000
+channels=1
+r_frame_rate=0/0
+[/STREAM]
+[FORMAT]
+format_name=mpeg
+format_long_name=MPEG-PS (MPEG-2 Program Stream)
+duration=60167.798311
+size=268435456
+[/FORMAT]
+</code></pre>
+<p>It turns out that it&rsquo;s an MPEG-2 Program Stream containing an HEVC video stream and an AAC audio stream. The video stream uses H.265 at 2048 × 1296 and runs at 15 fps. The audio has a sample rate of 16 kHz and is mono.</p>
+<p><img alt="ffprobe identifies the .mp4 file as MPEG-2 Program Stream containing 2048 × 1296 HEVC video at 15 fps and mono 16 kHz AAC audio." decoding=async loading=lazy src=02-mislabeled-mp4.svg></p>
+<p style=text-align:center>ffprobe identifies the .mp4 file as MPEG-2 Program Stream containing 2048 × 1296 HEVC video at 15 fps and mono 16 kHz AAC audio.</p>
+<p>Notice the reported duration of 60,167.798311 seconds, or about 16 hours and 43 minutes. This is what FFmpeg reports when probing the entire pre-allocated file as one stream. It isn&rsquo;t the duration of an individual recording.</p>
+<h2 id="investigating-the-binary-index">Investigating the binary index</h2>
+<p>I started to search for clues and came across <a href=https://github.com/bkbilly/libHikvision>bkbilly/libHikvision</a>. It was written for Hikvision storage layouts and didn&rsquo;t directly support my HP7&rsquo;s format. In <a href=https://github.com/bkbilly/libHikvision/issues/5>Issue #5</a>, another EZVIZ owner had an issue extracting video, but the maintainer eventually closed the issue in September 2026 as an unsupported camera.</p>
+<p>Nevertheless, the library provided a good starting point, especially in its <a href=https://github.com/bkbilly/libHikvision/blob/4e7816ed4a7e4150e5ef9aa3ec9a67e8a98c16d2/libhikvision/__init__.py><code>__init__.py</code></a>, lines 23–27:</p>
+<pre><code class="language-python">        self.header_len = 1280
+        self.file_len = 32
+        self.segment_len = 80
+        self.maxSegments = 256
+        self.video_len = 4096
+</code></pre>
+<p>and in lines 159-179:</p>
+<pre><code class="language-python">        mask = 0x00000000ffffffff
+        segment_keys = [
+            'type',
+            'status',
+            'resA',
+            'resolution',
+            'startTime',
+            'endTime',
+            'firstKeyFrame_absTime',
+            'firstKeyFrame_stdTime',
+            'lastFrame_stdTime',
+            'startOffset',
+            'endOffset',
+            'resB',
+            'infoNum',
+            'infoTypes',
+            'infoStartTime',
+            'infoEndTime',
+            'infoStartOffset',
+            'infoEndOffset',
+        ]
+</code></pre>
+<p>That gave me a better understanding of the general structure of the older Hikvision index files. The older layout uses a 1280-byte header, 32-byte file records, 80-byte segment records and 256 index slots per video container. It also identifies recordings by byte ranges and masks off the upper 32 bits of the timestamp fields.</p>
+<p>As it turns out, a lot of those assumptions carry over to the index files on my HP7, with a few important differences.</p>
+<p>I started with <code>index00.bin</code> since I initially wanted to extract the video recordings.</p>
+<pre><code class="language-bash">mac@Mac sdCard % xxd -g 1 -l 24 index00.bin
+00000000: aa f6 01 00 00 00 00 00 03 00 00 00 69 00 00 00  ............i...
+00000010: 14 00 00 00 13 00 00 00                          ........
+</code></pre>
+<p>Using the layout suggested by libHikvision, we can decode the fields:</p>
+<pre><code class="language-python">import struct
+with open("index00.bin", "rb") as f:
+    print(struct.unpack("&lt;QIIII", f.read(24)))
+</code></pre>
+<pre><code class="language-text">(128682, 3, 105, 20, 19)
+</code></pre>
+<p>Following the older layout, this suggests a modification counter of 128682, index format version 3, 105 containers, next container 20 and last container 19. The container count corresponds exactly to the number of <code>hivxxxxx.mp4</code> files present on the microSD card. This suggests that at least the beginning of the older Hikvision index layout is applicable here.</p>
+<p>The same first 24 bytes were present in <code>index01.bin</code> and performing a <code>sha256</code> over <code>index00.bin</code> and <code>index01.bin</code> indicated that both files are identical. The same is observed in <code>index00p.bin</code> and <code>index01p.bin</code>. This is consistent with the secondary files being backups of the video and picture indices.</p>
+<p>To find the segment table offset, using the constants from <code>__init__.py</code>, we need to skip the 1280-byte header and 105 file records of 32 bytes each:</p>
+<pre><code class="language-python">segment_table_offset = 1280 + 105 * 32
+print(hex(segment_table_offset))
+</code></pre>
+<pre><code class="language-text">0x1220
+</code></pre>
+<p>On my 32 GB microSD card, the layout of the beginning of <code>index00.bin</code> therefore looks like this:</p>
+<p><img alt="Video index layout: 1280-byte header, 105 32-byte container records, and the segment table beginning at offset 0x1220 with 96-byte slots." decoding=async loading=lazy src=03-index-file-layout.svg></p>
+<p style=text-align:center>Video index layout: 1280-byte header, 105 32-byte container records, and the segment table beginning at offset 0x1220 with 96-byte slots.</p>
+<p>The 96-byte segment length in the diagram is what the investigation below establishes. The individual fields in the 32-byte container records aren&rsquo;t needed for extraction, so I haven&rsquo;t attempted to fully decode them.</p>
+<p>Let&rsquo;s examine the data at that offset. (I have replaced nine device-identifying bytes with asterisks)</p>
+<pre><code class="language-bash">mac@Mac sdCard % xxd -g 1 -s 0x1220 -l 288 index00.bin
+00001220: 01 00 00 b6 00 00 00 00 58 c9 18 6b 20 2f 77 00  ........X..k /w.
+00001230: 6c c9 18 6b 00 00 00 00 58 c9 18 6b 20 2f 77 00  l..k....X..k /w.
+00001240: 48 23 d0 00 6c c9 18 6b 00 00 00 00 78 b9 06 00  H#..l..k....x...
+00001250: 00 b1 d8 b6 4f 46 4e 49 00 00 00 00 00 00 00 00  ....OFNI........
+00001260: ff ff ff 7f 00 00 00 00 00 00 00 10 00 00 00 10  ................
+00001270: 2a 2a 2a 2a 2a 2a 2a 2a 2a 00 00 00 18 00 00 00  *********.......
+00001280: 01 00 00 b6 00 00 00 00 dc c9 18 6b 20 2f 77 00  ...........k /w.
+00001290: 07 ca 18 6b 00 00 00 00 dc c9 18 6b 20 2f 77 00  ...k.......k /w.
+000012a0: 48 23 d0 00 03 ca 18 6b 00 ba 06 00 98 b0 17 00  H#.....k........
+000012b0: 00 b1 d8 b6 4f 46 4e 49 00 00 00 00 00 00 00 00  ....OFNI........
+000012c0: ff ff ff 7f 00 00 00 00 00 00 00 10 00 00 00 10  ................
+000012d0: 2a 2a 2a 2a 2a 2a 2a 2a 2a 00 00 00 18 00 00 00  *********.......
+000012e0: 01 00 00 b6 00 00 00 00 83 ca 18 6b 20 2f 77 00  ...........k /w.
+000012f0: ae ca 18 6b 00 00 00 00 83 ca 18 6b 20 2f 77 00  ...k.......k /w.
+00001300: 48 23 d0 00 aa ca 18 6b 00 b2 17 00 2c 38 28 00  H#.....k....,8(.
+00001310: 00 b1 d8 b6 4f 46 4e 49 00 00 00 00 00 00 00 00  ....OFNI........
+00001320: ff ff ff 7f 00 00 00 00 00 00 00 10 00 00 00 10  ................
+00001330: 2a 2a 2a 2a 2a 2a 2a 2a 2a 00 00 00 18 00 00 00  *********.......
+</code></pre>
+<p>Perhaps <code>OFNI</code> is <code>INFO</code> represented as a little-endian four-byte value. I haven&rsquo;t established its actual purpose, but the interesting part is how regularly it appears. I counted the occurrences:</p>
+<pre><code class="language-bash">mac@Mac sdCard % strings -a index00.bin | grep -o 'OFNI' | wc -l
+20446
+</code></pre>
+<p>Yeah&mldr; Here are the first 10 occurrences.</p>
+<pre><code class="language-bash">mac@Mac sdCard % strings -a -t x index00.bin | grep OFNI | head -n 10
+1254 OFNI
+12b4 OFNI
+1314 OFNI
+1374 OFNI
+13d4 OFNI
+1434 OFNI
+1494 OFNI
+14f4 OFNI
+1554 OFNI
+15b4 OFNI
+</code></pre>
+<pre><code class="language-python">offsets = [0x1254, 0x12b4, 0x1314, 0x1374, 0x13d4]
+print([b - a for a, b in zip(offsets, offsets[1:])])
+</code></pre>
+<pre><code class="language-text">[96, 96, 96, 96]
+</code></pre>
+<p>This indicates that the segment records are 96 bytes and not 80 bytes. Notice that every six lines of the hex dump, the same structure reappears, including 16 additional bytes after the 80-byte portion. More on that later.</p>
+<h2 id="extracting-the-first-recording">Extracting the first recording</h2>
+<p>To decode an individual recording, let&rsquo;s take the second record, at <code>0x1220 + 96 = 0x1280</code>, and examine its first 80 bytes:</p>
+<pre><code class="language-bash">mac@Mac sdCard % xxd -g 1 -s 0x1280 -l 80 index00.bin
+00001280: 01 00 00 b6 00 00 00 00 dc c9 18 6b 20 2f 77 00  ...........k /w.
+00001290: 07 ca 18 6b 00 00 00 00 dc c9 18 6b 20 2f 77 00  ...k.......k /w.
+000012a0: 48 23 d0 00 03 ca 18 6b 00 ba 06 00 98 b0 17 00  H#.....k........
+000012b0: 00 b1 d8 b6 4f 46 4e 49 00 00 00 00 00 00 00 00  ....OFNI........
+000012c0: ff ff ff 7f 00 00 00 00 00 00 00 10 00 00 00 10  ................
+</code></pre>
+<p>Using libHikvision&rsquo;s field layout as a starting point, the fields of interest are:</p>
+<table><thead><tr><th>Offset within record</th><th style=text-align:right>Size (bytes)</th><th>Value (hexadecimal, as stored)</th><th>Interpretation</th></tr></thead><tbody><tr><td><code>0x08</code></td><td style=text-align:right>8</td><td><code>dc c9 18 6b 20 2f 77 00</code></td><td>Start timestamp field</td></tr><tr><td><code>0x10</code></td><td style=text-align:right>8</td><td><code>07 ca 18 6b 00 00 00 00</code></td><td>End timestamp field</td></tr><tr><td><code>0x28</code></td><td style=text-align:right>4</td><td><code>00 ba 06 00</code></td><td>Start byte offset</td></tr><tr><td><code>0x2c</code></td><td style=text-align:right>4</td><td><code>98 b0 17 00</code></td><td>End byte offset</td></tr><tr><td><code>0x34</code></td><td style=text-align:right>4</td><td><code>4f 46 4e 49</code></td><td><code>OFNI</code> marker</td></tr><tr><td><code>0x50</code></td><td style=text-align:right>16</td><td>(omitted above)</td><td>Additional metadata</td></tr></tbody></table>
+<p><img alt="96-byte record map showing the tag, 8-byte timestamp fields, start and end byte offsets, OFNI marker, and additional 16-byte metadata." decoding=async loading=lazy src=04-segment-record-map.svg></p>
+<p style=text-align:center>96-byte record map showing the tag, 8-byte timestamp fields, start and end byte offsets, OFNI marker, and additional 16-byte metadata.</p>
+<p>The end offset is exclusive, so the length of a recording is the difference between its end and start offsets.</p>
+<p>The integers are stored in little-endian byte order. The lower 32 bits of each timestamp field hold Unix epoch seconds in the examples I tested; I don&rsquo;t need to interpret the upper 32 bits to extract the recording.</p>
+<p>Decoding that:</p>
+<pre><code class="language-python">import struct
+from datetime import datetime, timezone
+with open("index00.bin", "rb") as f:
+    f.seek(0x1280)
+    record = f.read(96)
+start, end, start_offset, end_offset = struct.unpack_from(
+    "&lt;8xQQ16xII", record
+)
+for t in (start, end):
+    print(datetime.fromtimestamp(t &amp; 0xffffffff, timezone.utc))
+print(start_offset, end_offset)
+</code></pre>
+<pre><code class="language-text">2026-12-09 03:24:12+00:00
+2026-12-09 03:24:55+00:00
+440832 1552536
+</code></pre>
+<p>If we go to the location in the media file:</p>
+<pre><code class="language-bash">mac@Mac sdCard % xxd -g 1 -s 440832 -l 64 hiv00000.mp4
+0006ba00: 00 00 01 ba 6c 74 f7 e2 44 01 01 eb 8b fe ff ff  ....lt..D.......
+0006ba10: 00 23 ce 22 00 00 01 bb 00 12 80 f5 c5 04 e1 7f  .#."............
+0006ba20: e0 e0 80 c0 c0 08 bd e0 80 bf e0 80 00 00 01 bc  ................
+0006ba30: 00 5e ff ff 00 24 40 0e 48 4b 00 02 1a c4 8d 83  .^...$@.HK......
+</code></pre>
+<p>It contains the MPEG-PS pack start code <code>00 00 01 BA</code> and MPEG-PS system header start code <code>00 00 01 BB</code> (20 bytes later). This points us to a meaningful MPEG-PS structure rather than an arbitrary location in the file.</p>
+<p>We can now extract the video:</p>
+<pre><code class="language-bash">ffmpeg -f mpeg \
+  -i 'subfile,,start,440832,end,1552536,,:file:hiv00000.mp4' \
+  -c:v copy -tag:v hvc1 -c:a copy recording.mp4
+</code></pre>
+<p>That gave me a playable <code>recording.mp4</code> file with a duration of 43.008 seconds. The duration coincides with the 43-second difference between the start and end timestamps above.</p>
+<p>The <a href=https://ffmpeg.org/ffmpeg-protocols.html#subfile>subfile protocol</a> allows FFmpeg to treat a byte range of the larger file as its input. The inclusion of <code>-c:v copy</code> and <code>-c:a copy</code> means that neither the video nor the audio needs to be re-encoded. FFmpeg is just remuxing the streams from MPEG-PS into an MP4 container. The <code>hvc1</code> tag identifies the HEVC video track in the resulting MP4.</p>
+<p>The resulting file was 1,081,235 bytes, compared to the indexed MPEG-PS range of 1,111,704 bytes. FFmpeg also decoded the resulting recording without errors. The difference in file size is consistent with the differences in container overhead.</p>
+<p><img alt="The indexed range from byte 440832 to exclusive end 1552536 is read and stream-copied from MPEG-PS into an ordinary 43.008-second MP4 without re-encoding." decoding=async loading=lazy src=07-byte-range-remux.svg></p>
+<p style=text-align:center>The indexed range from byte 440832 to exclusive end 1552536 is read and stream-copied from MPEG-PS into an ordinary 43.008-second MP4 without re-encoding.</p>
+<p>This gave me enough information to extract videos reliably (or so I thought).</p>
+<h2 id="the-80-byte-record-miscalculation">The 80-byte record miscalculation</h2>
+<p>This is where that &ldquo;long overdue&rdquo; comes into play. Had I written this before, it would&rsquo;ve had a lot of errors.</p>
+<p>Initially, I had assumed the 80-byte structure directly from libHikvision. Since a few videos could be extracted successfully, I didn&rsquo;t realise how many recordings my implementation was missing. The incorrect stride caused subsequent record positions to drift, making the first twenty or thirty seconds of video play perfectly and then freeze (since it encountered another segment&rsquo;s boundary).</p>
+<p>It wasn&rsquo;t until I started working on picture extraction that I noticed the discrepancy in record strides. Consider what happens when we advance through the segment table by 80 bytes instead of 96 bytes:</p>
+<table><thead><tr><th style=text-align:right>Record</th><th style=text-align:right>80-byte assumption</th><th style=text-align:right>Actual 96-byte layout</th></tr></thead><tbody><tr><td style=text-align:right>0</td><td style=text-align:right><code>0x1220</code></td><td style=text-align:right><code>0x1220</code></td></tr><tr><td style=text-align:right>1</td><td style=text-align:right><code>0x1270</code></td><td style=text-align:right><code>0x1280</code></td></tr><tr><td style=text-align:right>2</td><td style=text-align:right><code>0x12c0</code></td><td style=text-align:right><code>0x12e0</code></td></tr><tr><td style=text-align:right>3</td><td style=text-align:right><code>0x1310</code></td><td style=text-align:right><code>0x1340</code></td></tr><tr><td style=text-align:right>4</td><td style=text-align:right><code>0x1360</code></td><td style=text-align:right><code>0x13a0</code></td></tr><tr><td style=text-align:right>5</td><td style=text-align:right><code>0x13b0</code></td><td style=text-align:right><code>0x1400</code></td></tr><tr><td style=text-align:right>6</td><td style=text-align:right><code>0x1400</code></td><td style=text-align:right><code>0x1460</code></td></tr></tbody></table>
+<p><img alt="Comparison of 80-byte parser steps and 96-byte record boundaries, with 16 bytes of drift per corresponding record and realignment at offset 0x1400." decoding=async loading=lazy src=05-record-stride.svg></p>
+<p style=text-align:center>Comparison of 80-byte parser steps and 96-byte record boundaries, with 16 bytes of drift per corresponding record and realignment at offset 0x1400.</p>
+<p>The first record is read correctly. After that, the parser drifts by 16 bytes per record. Every sixth 80-byte step lands on a real 96-byte record boundary again, which explains how the wrong interpretation could occasionally produce sensible data. Even those records would increasingly be mapped to the wrong container once the slot numbering diverged.</p>
+<p>The data wasn&rsquo;t physically lost from the microSD card. I was simply failing to identify much of it. It&rsquo;s also worth separating this bug from VLC freezing when opening the entire camera file; I haven&rsquo;t established the precise cause of that playback behaviour.</p>
+<p>When I went back and scanned the same video index using both assumptions, these were the results:</p>
+<table><thead><tr><th></th><th style=text-align:right>80 bytes</th><th style=text-align:right>96 bytes</th></tr></thead><tbody><tr><td>Index slots examined</td><td style=text-align:right>26,880</td><td style=text-align:right>26,880</td></tr><tr><td>Plausible metadata records</td><td style=text-align:right>3,436</td><td style=text-align:right>20,446</td></tr><tr><td>Matching MPEG-PS pack start signatures</td><td style=text-align:right>139</td><td style=text-align:right>17,955</td></tr></tbody></table>
+<p><img alt="Bar chart showing plausible metadata records and matching MPEG-PS signatures for both record sizes: the 96-byte scan yields 17955 signature matches versus 139 for the 80-byte scan." decoding=async loading=lazy src=06-stride-validation.svg></p>
+<p style=text-align:center>Bar chart showing plausible metadata records and matching MPEG-PS signatures for both record sizes: the 96-byte scan yields 17955 signature matches versus 139 for the 80-byte scan.</p>
+<p>For this comparison, I checked that the timestamp and byte range were plausible and that the corresponding position in the actual media file began with the MPEG-PS pack start code. The 96-byte interpretation produced about 129 times as many matching signatures. This isn&rsquo;t a count of completely decoded recordings, but it&rsquo;s a rather convincing indication of which record length is correct.</p>
+<p>I eventually settled on a fixed 96-byte record layout for this format.</p>
+<h2 id="circular-storage">Circular storage</h2>
+<p>Also, did I mention that all the <code>hivxxxxx.mp4</code> and <code>hivxxxxx.pic</code> files are exactly 256 MiB (268,435,456 bytes) in size? They are pre-allocated when you format the microSD card in the settings on the indoor monitor.</p>
+<p>The file sizes looked like this:</p>
+<table><thead><tr><th>Files</th><th style=text-align:right>Count</th><th style=text-align:right>Size per file</th></tr></thead><tbody><tr><td><code>hiv00000.mp4</code> – <code>hiv00104.mp4</code></td><td style=text-align:right>105</td><td style=text-align:right>256 MiB</td></tr><tr><td><code>hiv00000.pic</code> – <code>hiv00010.pic</code></td><td style=text-align:right>11</td><td style=text-align:right>256 MiB</td></tr><tr><td><code>index00.bin</code>, <code>index01.bin</code></td><td style=text-align:right>2</td><td style=text-align:right>32 MiB</td></tr><tr><td><code>index00p.bin</code>, <code>index01p.bin</code></td><td style=text-align:right>2</td><td style=text-align:right>64 MiB</td></tr><tr><td><code>logCurFile.bin</code></td><td style=text-align:right>1</td><td style=text-align:right>16,002,048 bytes</td></tr><tr><td><code>logMainFile.bin</code></td><td style=text-align:right>1</td><td style=text-align:right>64,008,192 bytes</td></tr></tbody></table>
+<p>That accounts for 29 GiB in the media containers alone. The remaining space is used by the index files, logs and filesystem overhead or is otherwise available on the card.</p>
+<p>This also gives us a hint of circular storage. Recall that the last and next video container numbers in the header were 19 and 20 respectively, despite the existence of 105 containers. The device appears to reuse these fixed-size files rather than creating an individual file for every event.</p>
+<p>There&rsquo;s more evidence in the index records. In <code>hiv00000.mp4</code>, for instance, I found the following two consecutive slots in the segment table:</p>
+<table><thead><tr><th style=text-align:right>Slot</th><th>Start time (UTC)</th><th style=text-align:right>Start offset</th><th style=text-align:right>End offset</th></tr></thead><tbody><tr><td style=text-align:right>147</td><td>2026-12-09 20:04:07</td><td style=text-align:right>265,810,432</td><td style=text-align:right>267,022,848</td></tr><tr><td style=text-align:right>148</td><td>2026-09-29 23:35:36</td><td style=text-align:right>262,571,520</td><td style=text-align:right>263,644,284</td></tr></tbody></table>
+<p>The dates go backwards from December to September, and the starting byte offset decreases. This is consistent with the device beginning a newer recording pass over a container while leaving some records from its older pass in the index.</p>
+<p>An old index entry doesn&rsquo;t necessarily mean its original video still exists. If a newer recording has overwritten that byte range, the old index entry can point to completely different data, or to part of a newer recording. In either case, the previously recorded footage cannot be reconstructed simply from the index. However, older entries beyond the region already overwritten may still correspond to usable data.</p>
+<p>Here&rsquo;s a simplified illustration of the problem (not to scale):</p>
+<p><img alt="A fixed-size container is reused from the beginning, overwriting old clips A and B while clips C and D may remain beyond the overwrite boundary." decoding=async loading=lazy src=08-circular-overwrite.svg></p>
+<p style=text-align:center>A fixed-size container is reused from the beginning, overwriting old clips A and B while clips C and D may remain beyond the overwrite boundary.</p>
+<p>So the tool processes records in their original slot order for each container, keeps track of the furthest end offset of a newer pass, and rejects entries from older passes whose start offsets fall below that boundary. Only after this filtering does it sort the recordings by timestamp.</p>
+<h3 id="512-byte-alignment">512-byte alignment</h3>
+<p>I also noticed that the recordings didn&rsquo;t start at arbitrary byte offsets. If we compare these two consecutive recordings from <code>hiv00019.mp4</code>:</p>
+<pre><code class="language-text">First recording:   148847616 – 149882048
+Second recording:  149882368 – 150921232
+</code></pre>
+<p>The first recording ends at 149882048, and the next begins at 149882368. A difference of exactly 320 bytes.</p>
+<pre><code class="language-python">end = 149882048
+next_start = 149882368
+
+print(end % 512)
+print(next_start % 512)
+print(next_start - end)
+print(((end + 511) // 512) * 512)
+</code></pre>
+<pre><code class="language-text">192
+0
+320
+149882368
+</code></pre>
+<p><img alt="A recording ends 192 bytes into a 512-byte block and the next begins at the following boundary, leaving a 320-byte alignment gap." decoding=async loading=lazy src=09-sector-alignment.svg></p>
+<p style=text-align:center>A recording ends 192 bytes into a 512-byte block and the next begins at the following boundary, leaving a 320-byte alignment gap.</p>
+<p>The first recording ends 192 bytes into a 512-byte block. The next 512-byte boundary is another 320 bytes away, which is exactly where the second recording begins.</p>
+<p>I checked this against my entire video and picture listing. All starting offsets were divisible by 512. For all adjacent pairs within the same respective container, the next starting offset was the preceding end offset rounded up to the next multiple of 512.</p>
+<p>This suggests a sector-aligned storage strategy. I don&rsquo;t know the manufacturer&rsquo;s specific reason for using this alignment. This is good since the index already provides the byte offsets of where the next recording starts.</p>
+<h2 id="extracting-picture-snapshots">Extracting picture snapshots</h2>
+<p>By now I had the video recordings, but there were also eleven <code>.pic</code> files occupying a substantial portion of the microSD card. I might as well extract those too. (Read: <a href=https://www.investopedia.com/terms/s/sunkcost.asp>Sunk Cost Fallacy</a>)</p>
+<p>The index files associated with them are <code>index00p.bin</code> and <code>index01p.bin</code>. Let&rsquo;s look at the first 24 bytes of the primary one:</p>
+<pre><code class="language-bash">mac@Mac sdCard % xxd -g 1 -l 24 index00p.bin | cut -c 1-57 | sed 's/ *$//'
+00000000: ab 86 01 00 00 00 00 00 03 00 00 00 0b 00 00 00
+00000010: 02 00 00 00 01 00 00 00
+</code></pre>
+<p>Using the same <code>&lt;QIIII</code> structure as before gives us:</p>
+<pre><code class="language-text">(100011, 3, 11, 2, 1)
+</code></pre>
+<p>Again, it indicates version 3 of the format, with eleven media containers. The segment table now starts at <code>1280 + 11 * 32 = 1632</code>, or <code>0x660</code>.</p>
+<p>Here are the first 80 bytes of the first picture record:</p>
+<pre><code class="language-bash">mac@Mac sdCard % xxd -g 1 -s 0x660 -l 80 index00p.bin | cut -c 1-57 | sed 's/ *$//'
+00000660: 0d 00 01 00 00 00 00 00 02 55 13 6b 00 00 00 00
+00000670: 02 55 13 6b 00 00 00 00 00 00 00 00 00 00 00 00
+00000680: 00 00 00 00 00 00 00 00 00 00 00 00 d8 6a 00 00
+00000690: 00 00 00 00 4f 46 4e 49 00 00 00 00 00 00 00 00
+000006a0: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+</code></pre>
+<p>Notice that the timestamps and byte offsets are at exactly the same positions as in the video records. The start and end timestamps are identical here, which makes sense for a picture rather than a recording with a duration. There&rsquo;s also a 32-bit tag at the beginning of the record, which the tool uses to reject empty slots by detecting a tag of zero or <code>0xffffffff</code>.</p>
+<pre><code class="language-python">import struct
+from datetime import datetime, timezone
+
+with open("index00p.bin", "rb") as f:
+    f.seek(0x660)
+    record = f.read(96)
+
+tag, start, end, start_offset, end_offset = struct.unpack_from(
+    "&lt;I4xQQ16xII", record
+)
+
+print(hex(tag))
+print(datetime.fromtimestamp(start &amp; 0xffffffff, timezone.utc))
+print(datetime.fromtimestamp(end &amp; 0xffffffff, timezone.utc))
+print(start_offset, end_offset)
+</code></pre>
+<pre><code class="language-text">0x1000d
+2026-12-05 00:04:18+00:00
+2026-12-05 00:04:18+00:00
+0 27352
+</code></pre>
+<p>The indexed range in <code>hiv00000.pic</code> starts at byte zero and ends at byte 27352. The first 64 bytes of the indexed data look like this:</p>
+<pre><code class="language-bash">mac@Mac sdCard % xxd -g 1 -l 64 hiv00000.pic | cut -c 1-57 | sed 's/ *$//'
+00000000: ff d8 ff db 00 43 00 08 06 06 07 06 05 08 07 07
+00000010: 07 09 09 08 0a 0c 14 0d 0c 0b 0b 0c 19 12 13 0f
+00000020: 14 1e 1a 1f 1f 1d 1a 1d 1c 21 25 2f 28 21 23 2c
+00000030: 23 1c 1d 29 38 29 2c 30 32 35 35 35 20 27 3a 3e
+</code></pre>
+<p><code>FF D8</code> is the JPEG start-of-image (SOI) marker, and <code>FF D9</code> is its end-of-image (EOI) marker. Unlike the video, the picture data is already in JPEG format. All I need to do is extract the right bytes.</p>
+<p>As an aside, in this example the EOI marker starts at offset 27348, meaning that the last two bytes of the indexed range are outside the JPEG image. The tool trims the data immediately after the last EOI marker.</p>
+<pre><code class="language-python">with open("hiv00000.pic", "rb") as f:
+    f.seek(start_offset)
+    raw = f.read(end_offset - start_offset)
+
+assert raw.startswith(b"\xff\xd8")
+eoi = raw.rfind(b"\xff\xd9")
+assert eoi != -1
+
+with open("example.jpg", "wb") as f:
+    f.write(raw[:eoi + 2])
+
+print(len(raw), eoi, eoi + 2)
+</code></pre>
+<pre><code class="language-text">27352 27348 27350
+</code></pre>
+<p><img alt="JPEG range begins with FF D8 and ends with FF D9; the indexed length is 27352 bytes, but the standalone JPEG is 27350 bytes after trimming two trailing bytes." decoding=async loading=lazy src=10-jpeg-extraction.svg></p>
+<p style=text-align:center>JPEG range begins with FF D8 and ends with FF D9; the indexed length is 27352 bytes, but the standalone JPEG is 27350 bytes after trimming two trailing bytes.</p>
+<p>The extracted image was recognised by <code>file</code> as follows:</p>
+<pre><code class="language-text">example.jpg: JPEG image data, baseline, precision 8, 768x432, components 3
+</code></pre>
+<h3 id="256-vs-4096-index-slots">256 vs. 4096 index slots</h3>
+<p>There was yet another difference. The video index reserves 256 record slots per media container. However, the picture index reserves 4096 record slots per media container.</p>
+<p>We can now calculate which container a record belongs to:</p>
+<pre><code class="language-python">video_container = slot // 256
+picture_container = slot // 4096
+</code></pre>
+<p><img alt="Original video slots are grouped in sets of 256 and picture slots in sets of 4096 to map to the correct media container; empty slots still count." decoding=async loading=lazy src=11-slot-to-container-map.svg></p>
+<p style=text-align:center>Original video slots are grouped in sets of 256 and picture slots in sets of 4096 to map to the correct media container; empty slots still count.</p>
+<p>The slot number here is the zero-based index within the segment table, <strong>including</strong> empty slots. We can&rsquo;t discard empty records before computing this division, as that would change subsequent slot numbers.</p>
+<h2 id="building-and-refining-ezhikstract">Building and refining ezhikstract</h2>
+<p>What started as a small tool for personal use eventually became <a href=https://github.com/damianjude/ezhikstract>ezhikstract</a>, a command-line utility written in Python for extracting both videos and pictures from these formats. It is released under the Apache 2.0 licence.</p>
+<p>I wanted it to work without an EZVIZ account, a network connection to the doorbell, or a vendor-supplied player. It only needs access to the files on the microSD card (or a copy of those files), and it writes the extracted recordings to an output directory.</p>
+<p>It is divided into four main modules:</p>
+<table><thead><tr><th>Module</th><th>Responsibility</th></tr></thead><tbody><tr><td><code>parser.py</code></td><td>Decode index headers and the fixed-size segment records with Python&rsquo;s <code>struct</code> module.</td></tr><tr><td><code>extractor.py</code></td><td>Map slots to files, validate offsets and timestamps, filter stale entries, extract video and JPEG data.</td></tr><tr><td><code>merger.py</code></td><td>Concatenate remuxed video segments into daily MP4 files.</td></tr><tr><td><code>cli.py</code></td><td>Provide the command-line interface, arguments and date filters using Typer.</td></tr></tbody></table>
+<p>The overall workflow is:</p>
+<p><img alt="Offline extraction pipeline: read the binary index, decode slots, map and validate ranges, filter overwritten entries, then either remux MPEG-PS into daily MP4s or extract and trim individual JPEGs." decoding=async loading=lazy src=12-extraction-pipeline.svg></p>
+<p style=text-align:center>Offline extraction pipeline: read the binary index, decode slots, map and validate ranges, filter overwritten entries, then either remux MPEG-PS into daily MP4s or extract and trim individual JPEGs.</p>
+<p>The tool checks timestamps, inverted byte ranges, the 256 MiB container limit and whether the corresponding container actually exists, since it isn&rsquo;t sufficient to assume that every index slot contains valid media. Before extracting a video it verifies the MPEG-PS pack start code, and before writing a picture it checks the JPEG start and end markers. The <code>list</code> command filters metadata and stale slots, but it does not decode every recording or check all the actual media bytes to keep the command fast.</p>
+<p>For the HEVC and AAC streams on my HP7, there is no reason to re-encode the video and audio just to put them into a playable container. The current implementation stream-copies both HEVC and AAC using the FFmpeg <code>subfile</code> approach which avoids loading whole video segments into Python&rsquo;s memory or piping them to FFmpeg.</p>
+<p>Having thousands of individual 20-45 second clips wasn&rsquo;t particularly nice for my use case. The tool groups them by UTC calendar day and uses the FFmpeg concat demuxer to join them into a daily MP4 without re-encoding. If there is only one segment in a day, it simply copies the remuxed file. This concatenates the actual event recordings and does not preserve the intervening gaps as blank video.</p>
+<p>Extraction is parallelised using a bounded thread pool (up to 16 workers), with a separate pool of two workers for daily merges. The picture extractor groups reads into batches, opening each media container for multiple pictures instead of repeatedly reopening it for every image. The tool stages output in temporary files and uses <code>os.replace()</code> after successful writes to avoid replacing existing recordings with partially written output. It also imposes timeouts on FFmpeg operations and reports extraction or merge failures through its exit status.</p>
+<h3 id="using-the-tool">Using the tool</h3>
+<p>The tool requires Python 3.10 or later and bundles an FFmpeg binary through <code>imageio-ffmpeg</code>. It can be installed using pipx:</p>
+<pre><code class="language-bash">pipx install ezhikstract
+</code></pre>
+<p>To list the recordings and pictures on a copy of a microSD card, without extracting anything:</p>
+<pre><code class="language-bash">ezhikstract list videos /path/to/sdCard
+ezhikstract list pictures /path/to/sdCard
+</code></pre>
+<p>On the card used for this investigation, the CLI reported 17,953 video recordings and 45,004 pictures.</p>
+<p>To extract them:</p>
+<pre><code class="language-bash">ezhikstract extract videos /path/to/sdCard -o ./recordings
+ezhikstract extract pictures /path/to/sdCard -o ./pictures
+</code></pre>
+<p>To extract only a particular day&rsquo;s videos, for example:</p>
+<pre><code class="language-bash">ezhikstract extract videos /path/to/sdCard \
+    --from "2026-12-09 00:00:00" \
+    --to "2026-12-10 00:00:00" \
+    -o ./recordings
+</code></pre>
+<h2 id="conclusion">Conclusion</h2>
+<p>This is something that I decided to do over my summer holidays, and <a href=https://damianjude.github.io/damianjude/posts/installing-openwrt-on-a-locked-isp-router/>unlike my last foray</a>, this was successful. All I wanted to do was to own my hardware: to extract the videos recorded by a doorbell that I already own, on a microSD card that I also own, without having to connect it to the internet or install a closed-source, vendor-specific application. I ended up spending rather more time than I expected learning about binary storage layouts, circular recording, MPEG Program Streams, JPEG markers and FFmpeg.</p>
+<p>I had to verify the record stride, how records map to media containers, and how existing recordings are overwritten. And even now, there are fields in the index that I haven&rsquo;t decoded. Fortunately, understanding every byte of the proprietary format isn&rsquo;t necessary to extract the media.</p>
+<p>I&rsquo;m happy with the result now. I have a doorbell that works offline and a reusable tool that allows me to access its recordings locally in ordinary formats.</p>
+<p>The source code and documentation are available at <a href=https://github.com/damianjude/ezhikstract>damianjude/ezhikstract</a>. If you have a different EZVIZ or Hikvision device that uses a similar layout, feel free to open an issue with the details of the format.</p>
+<a href="#content">Back to top ↑</a></article></div></main><footer><span>Damian Jude M</span><a href="https://github.com/damianjude">GitHub ↗</a><a href="https://www.linkedin.com/in/damianjude">LinkedIn ↗</a></footer></div></body></html><script type="module">var e=document.querySelector(`.reader > details`);e&&matchMedia(`(max-width:900px)`).matches&&e.removeAttribute(`open`);</script>

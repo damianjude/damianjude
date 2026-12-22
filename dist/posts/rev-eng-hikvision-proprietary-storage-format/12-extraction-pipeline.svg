@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="781" viewBox="0 0 1120 781" role="img" aria-labelledby="title desc">
+<title id="title">How ezhikstract extracts offline media</title><desc id="desc">The utility reads primary indices or their backups, decodes the header and slots, maps slots to containers, validates metadata and removes potentially overwritten entries. It checks video pack markers and reads ranges using FFmpeg, or reads JPEG ranges and trims after EOI; video is remuxed and merged by UTC day.</desc>
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8 Z" fill="#52616B"/></marker><pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" x2="0" y1="0" y2="10" stroke="#D8A39B" stroke-width="3"/></pattern><pattern id="padding" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" x2="0" y1="0" y2="9" stroke="#DAB884" stroke-width="2"/></pattern></defs>
+<rect x="1" y="1" width="1118" height="779" rx="18" fill="#FCFCFA" stroke="#CDD5D9" stroke-width="1.5"/>
+<text x="48" y="59" font-family="Inter, Arial, sans-serif" font-size="32" font-weight="700" fill="#182630" text-anchor="start">How ezhikstract extracts offline media</text>
+<rect x="312" y="100" width="496" height="65" rx="9" fill="#EDF0F1" stroke="#CDD5D9" stroke-width="1.5"/>
+<text x="560.0" y="139.5" font-family="Inter, Arial, sans-serif" font-size="23" font-weight="700" fill="#182630" text-anchor="middle">SD card directory</text>
+<line x1="560" y1="165" x2="560" y2="191" stroke="#52616B" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="312" y="196" width="496" height="78" rx="9" fill="#FFFFFF" stroke="#CDD5D9" stroke-width="1.5"/>
+<text x="560.0" y="237.0" font-family="Inter, Arial, sans-serif" font-size="23" font-weight="700" fill="#182630" text-anchor="middle">Read binary index</text>
+<text x="560.0" y="260.0" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="400" fill="#52616B" text-anchor="middle">Primary; backup if absent</text>
+<line x1="560" y1="274" x2="560" y2="300" stroke="#52616B" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="312" y="305" width="496" height="78" rx="9" fill="#E8F0FB" stroke="#235EAD" stroke-width="1.5"/>
+<text x="560.0" y="346.0" font-family="Inter, Arial, sans-serif" font-size="23" font-weight="700" fill="#235EAD" text-anchor="middle">Decode header + segment slots</text>
+<text x="560.0" y="369.0" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="400" fill="#52616B" text-anchor="middle">parser.py</text>
+<line x1="560" y1="383" x2="560" y2="409" stroke="#52616B" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="190" y="414" width="740" height="91" rx="9" fill="#FFFFFF" stroke="#CDD5D9" stroke-width="1.5"/>
+<text x="560.0" y="439" font-family="Inter, Arial, sans-serif" font-size="21" font-weight="650" fill="#182630" text-anchor="middle">Map slots to files; validate metadata</text>
+<text x="560.0" y="464" font-family="Inter, Arial, sans-serif" font-size="21" font-weight="650" fill="#182630" text-anchor="middle">Filter potentially overwritten ranges</text>
+<text x="560.0" y="493" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="400" fill="#52616B" text-anchor="middle">extractor.py</text>
+<path d="M560 505 V533 H280 V554" fill="none" stroke="#52616B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<path d="M560 533 H840 V554" fill="none" stroke="#52616B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<rect x="48" y="558" width="464" height="75" rx="9" fill="#E8F0FB" stroke="#235EAD" stroke-width="1.5"/>
+<text x="280.0" y="590" font-family="Inter, Arial, sans-serif" font-size="21" font-weight="650" fill="#235EAD" text-anchor="middle">Verify MPEG-PS pack marker</text>
+<text x="280.0" y="615" font-family="Inter, Arial, sans-serif" font-size="21" font-weight="650" fill="#235EAD" text-anchor="middle">Read indexed range via FFmpeg</text>
+<rect x="608" y="558" width="464" height="75" rx="9" fill="#F1EAF9" stroke="#7042A8" stroke-width="1.5"/>
+<text x="840.0" y="590" font-family="Inter, Arial, sans-serif" font-size="21" font-weight="650" fill="#7042A8" text-anchor="middle">Verify JPEG markers</text>
+<text x="840.0" y="615" font-family="Inter, Arial, sans-serif" font-size="21" font-weight="650" fill="#7042A8" text-anchor="middle">Read range and trim after EOI</text>
+<line x1="280" y1="633" x2="280" y2="659" stroke="#52616B" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="840" y1="633" x2="840" y2="659" stroke="#52616B" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="48" y="664" width="464" height="85" rx="9" fill="#E4F4EE" stroke="#087F71" stroke-width="1.5"/>
+<text x="280.0" y="689" font-family="Inter, Arial, sans-serif" font-size="21" font-weight="650" fill="#087F71" text-anchor="middle">Stream-copy to MP4</text>
+<text x="280.0" y="714" font-family="Inter, Arial, sans-serif" font-size="21" font-weight="650" fill="#087F71" text-anchor="middle">Merge recordings by UTC day</text>
+<text x="280.0" y="737" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="400" fill="#52616B" text-anchor="middle">merger.py</text>
+<rect x="608" y="664" width="464" height="85" rx="9" fill="#F1EAF9" stroke="#7042A8" stroke-width="1.5"/>
+<text x="840.0" y="708.5" font-family="Inter, Arial, sans-serif" font-size="23" font-weight="700" fill="#7042A8" text-anchor="middle">Individual JPEGs</text>
+<text x="840.0" y="731.5" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="400" fill="#52616B" text-anchor="middle">No image re-encoding</text>
+</svg>

@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="518" viewBox="0 0 1120 518" role="img" aria-labelledby="title desc">
+<title id="title">Why the 80-byte parser drifted</title><desc id="desc">Real records start every 96 bytes. The incorrect reader starts every 80 bytes. It is 16 bytes behind per corresponding record and realigns at byte 480, the sixth incorrect step and fifth true step.</desc>
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8 Z" fill="#52616B"/></marker><pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" x2="0" y1="0" y2="10" stroke="#D8A39B" stroke-width="3"/></pattern><pattern id="padding" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" x2="0" y1="0" y2="9" stroke="#DAB884" stroke-width="2"/></pattern></defs>
+<rect x="1" y="1" width="1118" height="516" rx="18" fill="#FCFCFA" stroke="#CDD5D9" stroke-width="1.5"/>
+<text x="48" y="59" font-family="Inter, Arial, sans-serif" font-size="32" font-weight="700" fill="#182630" text-anchor="start">Why the 80-byte parser drifted</text>
+<text x="48" y="112" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="700" fill="#087F71" text-anchor="start">Actual record boundaries (96 B)</text>
+<rect x="665" y="94" width="19" height="19" rx="3" fill="#E4F4EE" stroke="#087F71"/>
+<text x="695" y="110" font-family="Inter, Arial, sans-serif" font-size="18" fill="#182630">First 80 B</text>
+<rect x="843" y="94" width="19" height="19" rx="3" fill="#FFF0D9" stroke="#A35B12"/>
+<text x="873" y="110" font-family="Inter, Arial, sans-serif" font-size="18" fill="#182630">Extra 16 B</text>
+<rect x="48.0" y="152" width="142.22222222222223" height="66" rx="0" fill="#E4F4EE" stroke="#087F71" stroke-width="1.5"/>
+<rect x="190.22222222222223" y="152" width="28.444444444444443" height="66" rx="0" fill="#FFF0D9" stroke="#A35B12" stroke-width="1.5"/>
+<text x="119.11111111111111" y="191" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="700" fill="#087F71" text-anchor="middle">R0</text>
+<text x="48.0" y="144" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="16" font-weight="600" fill="#52616B" text-anchor="start">0x1220</text>
+<rect x="218.66666666666666" y="152" width="142.22222222222223" height="66" rx="0" fill="#E4F4EE" stroke="#087F71" stroke-width="1.5"/>
+<rect x="360.8888888888889" y="152" width="28.444444444444443" height="66" rx="0" fill="#FFF0D9" stroke="#A35B12" stroke-width="1.5"/>
+<text x="289.77777777777777" y="191" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="700" fill="#087F71" text-anchor="middle">R1</text>
+<text x="218.66666666666666" y="144" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="16" font-weight="600" fill="#52616B" text-anchor="start">0x1280</text>
+<rect x="389.3333333333333" y="152" width="142.22222222222223" height="66" rx="0" fill="#E4F4EE" stroke="#087F71" stroke-width="1.5"/>
+<rect x="531.5555555555555" y="152" width="28.444444444444443" height="66" rx="0" fill="#FFF0D9" stroke="#A35B12" stroke-width="1.5"/>
+<text x="460.44444444444446" y="191" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="700" fill="#087F71" text-anchor="middle">R2</text>
+<text x="389.3333333333333" y="144" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="16" font-weight="600" fill="#52616B" text-anchor="start">0x12E0</text>
+<rect x="560.0" y="152" width="142.22222222222223" height="66" rx="0" fill="#E4F4EE" stroke="#087F71" stroke-width="1.5"/>
+<rect x="702.2222222222222" y="152" width="28.444444444444443" height="66" rx="0" fill="#FFF0D9" stroke="#A35B12" stroke-width="1.5"/>
+<text x="631.1111111111111" y="191" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="700" fill="#087F71" text-anchor="middle">R3</text>
+<text x="560.0" y="144" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="16" font-weight="600" fill="#52616B" text-anchor="start">0x1340</text>
+<rect x="730.6666666666666" y="152" width="142.22222222222223" height="66" rx="0" fill="#E4F4EE" stroke="#087F71" stroke-width="1.5"/>
+<rect x="872.8888888888889" y="152" width="28.444444444444443" height="66" rx="0" fill="#FFF0D9" stroke="#A35B12" stroke-width="1.5"/>
+<text x="801.7777777777777" y="191" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="700" fill="#087F71" text-anchor="middle">R4</text>
+<text x="730.6666666666666" y="144" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="16" font-weight="600" fill="#52616B" text-anchor="start">0x13A0</text>
+<rect x="901.3333333333333" y="152" width="142.22222222222223" height="66" rx="0" fill="#E4F4EE" stroke="#087F71" stroke-width="1.5"/>
+<rect x="1043.5555555555554" y="152" width="28.444444444444443" height="66" rx="0" fill="#FFF0D9" stroke="#A35B12" stroke-width="1.5"/>
+<text x="972.4444444444443" y="191" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="700" fill="#087F71" text-anchor="middle">R5</text>
+<text x="901.3333333333333" y="144" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="16" font-weight="600" fill="#52616B" text-anchor="start">0x1400</text>
+<text x="1072" y="144" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="16" font-weight="600" fill="#52616B" text-anchor="end">0x1460</text>
+<text x="72" y="264" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="700" fill="#B4473C" text-anchor="start">Incorrect parser boundaries (80 B)</text>
+<rect x="48.0" y="283" width="142.22222222222223" height="62" rx="0" fill="#FCE9E5" stroke="#B4473C" stroke-width="1.5"/>
+<text x="119.11111111111111" y="319" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="700" fill="#B4473C" text-anchor="middle">P0</text>
+<line x1="48.0" y1="272" x2="48.0" y2="349" stroke="#B4473C" stroke-width="2"/>
+<rect x="190.22222222222223" y="283" width="142.22222222222223" height="62" rx="0" fill="#FCE9E5" stroke="#B4473C" stroke-width="1.5"/>
+<text x="261.33333333333337" y="319" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="700" fill="#B4473C" text-anchor="middle">P1</text>
+<line x1="190.22222222222223" y1="272" x2="190.22222222222223" y2="349" stroke="#B4473C" stroke-width="2"/>
+<rect x="332.44444444444446" y="283" width="142.22222222222223" height="62" rx="0" fill="#FCE9E5" stroke="#B4473C" stroke-width="1.5"/>
+<text x="403.55555555555554" y="319" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="700" fill="#B4473C" text-anchor="middle">P2</text>
+<line x1="332.44444444444446" y1="272" x2="332.44444444444446" y2="349" stroke="#B4473C" stroke-width="2"/>
+<rect x="474.66666666666663" y="283" width="142.22222222222223" height="62" rx="0" fill="#FCE9E5" stroke="#B4473C" stroke-width="1.5"/>
+<text x="545.7777777777777" y="319" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="700" fill="#B4473C" text-anchor="middle">P3</text>
+<line x1="474.66666666666663" y1="272" x2="474.66666666666663" y2="349" stroke="#B4473C" stroke-width="2"/>
+<rect x="616.8888888888889" y="283" width="142.22222222222223" height="62" rx="0" fill="#FCE9E5" stroke="#B4473C" stroke-width="1.5"/>
+<text x="688.0" y="319" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="700" fill="#B4473C" text-anchor="middle">P4</text>
+<line x1="616.8888888888889" y1="272" x2="616.8888888888889" y2="349" stroke="#B4473C" stroke-width="2"/>
+<rect x="759.1111111111111" y="283" width="142.22222222222223" height="62" rx="0" fill="#FCE9E5" stroke="#B4473C" stroke-width="1.5"/>
+<text x="830.2222222222222" y="319" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="700" fill="#B4473C" text-anchor="middle">P5</text>
+<line x1="759.1111111111111" y1="272" x2="759.1111111111111" y2="349" stroke="#B4473C" stroke-width="2"/>
+<rect x="901.3333333333333" y="283" width="142.22222222222223" height="62" rx="0" fill="#FCE9E5" stroke="#B4473C" stroke-width="1.5"/>
+<text x="972.4444444444443" y="319" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="700" fill="#B4473C" text-anchor="middle">P6</text>
+<line x1="901.3333333333333" y1="272" x2="901.3333333333333" y2="349" stroke="#B4473C" stroke-width="2"/>
+<text x="48.0" y="373" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="16" font-weight="600" fill="#52616B" text-anchor="start">0x1220</text>
+<text x="190.22222222222223" y="373" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="16" font-weight="600" fill="#52616B" text-anchor="start">0x1270</text>
+<text x="332.44444444444446" y="373" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="16" font-weight="600" fill="#52616B" text-anchor="start">0x12C0</text>
+<text x="474.66666666666663" y="373" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="16" font-weight="600" fill="#52616B" text-anchor="start">0x1310</text>
+<text x="616.8888888888889" y="373" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="16" font-weight="600" fill="#52616B" text-anchor="start">0x1360</text>
+<text x="759.1111111111111" y="373" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="16" font-weight="600" fill="#52616B" text-anchor="start">0x13B0</text>
+<text x="901.3333333333333" y="373" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="16" font-weight="600" fill="#52616B" text-anchor="start">0x1400</text>
+<line x1="48.0" y1="146" x2="48.0" y2="363" stroke="#087F71" stroke-width="2.5" stroke-dasharray="5 5"/>
+<line x1="901.3333333333333" y1="146" x2="901.3333333333333" y2="363" stroke="#087F71" stroke-width="2.5" stroke-dasharray="5 5"/>
+<rect x="48" y="402" width="1024" height="85" rx="10" fill="#FFFFFF" stroke="#CDD5D9" stroke-width="1.5"/>
+<text x="68" y="432" font-family="Inter, Arial, sans-serif" font-size="23" font-weight="700" fill="#B4473C" text-anchor="start">16 B drift per corresponding record</text>
+<text x="68" y="465" font-family="Inter, Arial, sans-serif" font-size="21" font-weight="400" fill="#182630" text-anchor="start">P6 meets R5 at 0x1400 — a valid boundary, but the wrong slot number.</text>
+</svg>

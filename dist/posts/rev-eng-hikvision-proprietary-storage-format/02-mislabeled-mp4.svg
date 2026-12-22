@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="398" viewBox="0 0 1120 398" role="img" aria-labelledby="title desc">
+<title id="title">The .mp4 extension is misleading</title><desc id="desc">The file extension suggests MP4, but ffprobe identifies MPEG-PS carrying HEVC video and AAC audio. The reported 16h43m is from probing the pre-allocated file, not an individual recording.</desc>
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8 Z" fill="#52616B"/></marker><pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" x2="0" y1="0" y2="10" stroke="#D8A39B" stroke-width="3"/></pattern><pattern id="padding" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" x2="0" y1="0" y2="9" stroke="#DAB884" stroke-width="2"/></pattern></defs>
+<rect x="1" y="1" width="1118" height="396" rx="18" fill="#FCFCFA" stroke="#CDD5D9" stroke-width="1.5"/>
+<text x="48" y="59" font-family="Inter, Arial, sans-serif" font-size="32" font-weight="700" fill="#182630" text-anchor="start">The .mp4 extension is misleading</text>
+<rect x="48" y="110" width="270" height="86" rx="9" fill="#EDF0F1" stroke="#CDD5D9" stroke-width="1.5"/>
+<text x="183.0" y="155.0" font-family="Inter, Arial, sans-serif" font-size="23" font-weight="700" fill="#182630" text-anchor="middle">hiv00000.mp4</text>
+<text x="183.0" y="178.0" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="400" fill="#52616B" text-anchor="middle">256 MiB</text>
+<line x1="318" y1="153" x2="378" y2="153" stroke="#52616B" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="384" y="110" width="270" height="86" rx="9" fill="#FFFFFF" stroke="#CDD5D9" stroke-width="1.5"/>
+<text x="519.0" y="155.0" font-family="Inter, Arial, sans-serif" font-size="23" font-weight="700" fill="#182630" text-anchor="middle">ffprobe</text>
+<text x="519.0" y="178.0" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="400" fill="#52616B" text-anchor="middle">format_name = mpeg</text>
+<line x1="654" y1="153" x2="714" y2="153" stroke="#52616B" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="720" y="110" width="352" height="86" rx="9" fill="#E8F0FB" stroke="#235EAD" stroke-width="1.5"/>
+<text x="896.0" y="155.0" font-family="Inter, Arial, sans-serif" font-size="23" font-weight="700" fill="#235EAD" text-anchor="middle">MPEG-2 Program Stream</text>
+<text x="896.0" y="178.0" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="400" fill="#52616B" text-anchor="middle">Actual container format</text>
+<path d="M896 196 V230 H314 V250" fill="none" stroke="#52616B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<path d="M896 230 V250" fill="none" stroke="#52616B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<rect x="48" y="254" width="532" height="112" rx="10" fill="#E8F0FB" stroke="#235EAD" stroke-width="1.5"/>
+<text x="70" y="294" font-family="Inter, Arial, sans-serif" font-size="27" font-weight="700" fill="#235EAD" text-anchor="start">HEVC / H.265</text>
+<text x="70" y="333" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="400" fill="#182630" text-anchor="start">2048 × 1296  ·  15 fps</text>
+<rect x="606" y="254" width="466" height="112" rx="10" fill="#E4F4EE" stroke="#087F71" stroke-width="1.5"/>
+<text x="628" y="294" font-family="Inter, Arial, sans-serif" font-size="27" font-weight="700" fill="#087F71" text-anchor="start">AAC audio</text>
+<text x="628" y="333" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="400" fill="#182630" text-anchor="start">16 kHz  ·  mono</text>
+</svg>

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="548" viewBox="0 0 1120 548" role="img" aria-labelledby="title desc">
+<title id="title">From one index record to a playable MP4</title><desc id="desc">The second segment record supplies start offset 440832 and exclusive end offset 1552536. FFmpeg reads the 1111704-byte MPEG-PS range and remuxes HEVC and AAC without re-encoding into a 1081235-byte MP4 of 43.008 seconds.</desc>
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8 Z" fill="#52616B"/></marker><pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" x2="0" y1="0" y2="10" stroke="#D8A39B" stroke-width="3"/></pattern><pattern id="padding" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" x2="0" y1="0" y2="9" stroke="#DAB884" stroke-width="2"/></pattern></defs>
+<rect x="1" y="1" width="1118" height="546" rx="18" fill="#FCFCFA" stroke="#CDD5D9" stroke-width="1.5"/>
+<text x="48" y="59" font-family="Inter, Arial, sans-serif" font-size="32" font-weight="700" fill="#182630" text-anchor="start">From one index record to a playable MP4</text>
+<rect x="48" y="106" width="1024" height="78" rx="9" fill="#E8F0FB" stroke="#235EAD" stroke-width="1.5"/>
+<text x="560.0" y="147.0" font-family="Inter, Arial, sans-serif" font-size="23" font-weight="700" fill="#235EAD" text-anchor="middle">index00.bin  ·  record at 0x1280</text>
+<text x="560.0" y="170.0" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="400" fill="#52616B" text-anchor="middle">start = 440,832   |   end = 1,552,536 (exclusive)</text>
+<line x1="560" y1="184" x2="560" y2="219" stroke="#52616B" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="48" y="244" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="22" font-weight="700" fill="#182630" text-anchor="start">hiv00000.mp4</text>
+<rect x="48" y="260" width="1024" height="76" rx="5" fill="#EDF0F1" stroke="#CDD5D9" stroke-width="1.5"/>
+<rect x="280" y="260" width="560" height="76" rx="0" fill="#E8F0FB" stroke="#235EAD" stroke-width="2"/>
+<text x="560" y="290" font-family="Inter, Arial, sans-serif" font-size="23" font-weight="700" fill="#235EAD" text-anchor="middle">Indexed MPEG-PS range</text>
+<text x="560" y="319" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="600" fill="#235EAD" text-anchor="middle">1,111,704 bytes</text>
+<line x1="280" y1="249" x2="280" y2="348" stroke="#235EAD" stroke-width="2"/>
+<line x1="840" y1="249" x2="840" y2="348" stroke="#235EAD" stroke-width="2"/>
+<text x="280" y="370" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="20" font-weight="600" fill="#235EAD" text-anchor="middle">440,832</text>
+<text x="840" y="370" font-family="'DejaVu Sans Mono', Consolas, monospace" font-size="20" font-weight="600" fill="#235EAD" text-anchor="middle">1,552,536</text>
+<path d="M560 336 V391 H307 V411" fill="none" stroke="#52616B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<rect x="48" y="416" width="518" height="100" rx="9" fill="#FFFFFF" stroke="#CDD5D9" stroke-width="1.5"/>
+<text x="307.0" y="468.0" font-family="Inter, Arial, sans-serif" font-size="23" font-weight="700" fill="#182630" text-anchor="middle">FFmpeg subfile + stream copy</text>
+<text x="307.0" y="491.0" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="400" fill="#52616B" text-anchor="middle">HEVC + AAC, no re-encoding</text>
+<line x1="566" y1="466" x2="622" y2="466" stroke="#52616B" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="628" y="416" width="444" height="100" rx="9" fill="#E4F4EE" stroke="#087F71" stroke-width="1.5"/>
+<text x="850.0" y="468.0" font-family="Inter, Arial, sans-serif" font-size="23" font-weight="700" fill="#087F71" text-anchor="middle">recording.mp4</text>
+<text x="850.0" y="491.0" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="400" fill="#52616B" text-anchor="middle">1,081,235 bytes  ·  43.008 s</text>
+</svg>
