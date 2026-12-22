@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trying to Install OpenWrt on My ISP’s Locked-Down WiFi Router · damianjude</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="canonical" href="https://damianjude.dev/posts/installing-openwrt-on-a-locked-isp-router/"><meta name="description" content="What the serial console told me about the firmware already running on my router."><meta property="og:title" content="Trying to Install OpenWrt on My ISP’s Locked-Down WiFi Router · damianjude"><meta property="og:description" content="What the serial console told me about the firmware already running on my router."><meta property="og:url" content="https://damianjude.dev/posts/installing-openwrt-on-a-locked-isp-router/"><meta property="og:type" content="article"><meta property="article:published_time" content="2026-01-12T00:00:00.000Z"><meta property="og:image" content="https://damianjude.dev/_astro/router.BhUiwhj2.avif"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="/_astro/Layout.CY899xCu.css"></head><body><a href="#content" class="skip">Skip to content</a><div class="frame"><header><a class="brand" href="/" aria-label="damianjude home">damian<span>jude</span></a><nav aria-label="Main"><a href="/">Home</a><a href="/posts/" aria-current="page">Writing</a><a href="/projects/">Projects</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><div class="heading"><div class="meta"><a href="/posts/">← Writing</a><time datetime="2026-01-12T00:00:00.000Z">12 Jan 2026</time></div><h1>Trying to Install OpenWrt on My ISP’s Locked-Down WiFi Router</h1><img src="/_astro/router.BhUiwhj2_yREhS.webp" loading="eager" alt decoding="async" width="1440" height="810" class="cover"></div><div class="reader"><details open><summary><span>Contents</span></summary><div><a href="#hardware-reconnaissance--platform-analysis">Hardware Reconnaissance &amp; Platform Analysis</a><a href="#firmware-lockdown--configuration-backup-encryption">Firmware Lockdown &amp; Configuration Backup Encryption</a><a href="#gaining-root-access-via-encrypted-backup-tampering">Gaining Root Access via Encrypted Backup Tampering</a><a href="#uart-access--vendor-modified-u-boot">UART Access &amp; Vendor-Modified U-Boot</a><a href="#boot-process-watchdogs--nand-layout">Boot Process, Watchdogs &amp; NAND Layout</a><a href="#secure-boot-enforcement--fit-signature-verification">Secure Boot Enforcement &amp; FIT Signature Verification</a><a href="#immutable-filesystem--ab-firmware-redundancy">Immutable Filesystem &amp; A/B Firmware Redundancy</a><a href="#security-architecture-summary">Security Architecture Summary</a><a href="#lessons-learned">Lessons Learned</a></div></details><article class="prose"><figure>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trying to Install OpenWrt on My ISP’s Locked-Down WiFi Router · damianjude</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="canonical" href="https://damianjude.dev/posts/installing-openwrt-on-a-locked-isp-router/"><meta name="description" content="What the serial console told me about the firmware already running on my router."><meta property="og:title" content="Trying to Install OpenWrt on My ISP’s Locked-Down WiFi Router · damianjude"><meta property="og:description" content="What the serial console told me about the firmware already running on my router."><meta property="og:url" content="https://damianjude.dev/posts/installing-openwrt-on-a-locked-isp-router/"><meta property="og:type" content="article"><meta property="article:published_time" content="2026-01-12T00:00:00.000Z"><meta property="og:image" content="https://damianjude.dev/_astro/router.BhUiwhj2.avif"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="/_astro/Layout.CZSFlxd4.css"></head><body><a href="#content" class="skip">Skip to content</a><div class="frame"><header><a class="brand" href="/" aria-label="damianjude home">damian<span>jude</span></a><nav aria-label="Main"><a href="/">Home</a><a href="/posts/" aria-current="page">Writing</a><a href="/projects/">Projects</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><div class="heading"><div class="meta"><a href="/posts/">← Writing</a><time datetime="2026-01-12T00:00:00.000Z">12 Jan 2026</time></div><h1>Trying to Install OpenWrt on My ISP’s Locked-Down WiFi Router</h1><img src="/_astro/router.BhUiwhj2_yREhS.webp" loading="eager" alt decoding="async" width="1440" height="810" class="cover"></div><div class="reader"><details open><summary><span>Contents</span></summary><div><a href="#hardware-reconnaissance--platform-analysis">Hardware Reconnaissance &amp; Platform Analysis</a><a href="#firmware-lockdown--configuration-backup-encryption">Firmware Lockdown &amp; Configuration Backup Encryption</a><a href="#gaining-root-access-via-encrypted-backup-tampering">Gaining Root Access via Encrypted Backup Tampering</a><a href="#uart-access--vendor-modified-u-boot">UART Access &amp; Vendor-Modified U-Boot</a><a href="#boot-process-watchdogs--nand-layout">Boot Process, Watchdogs &amp; NAND Layout</a><a href="#secure-boot-enforcement--fit-signature-verification">Secure Boot Enforcement &amp; FIT Signature Verification</a><a href="#immutable-filesystem--ab-firmware-redundancy">Immutable Filesystem &amp; A/B Firmware Redundancy</a><a href="#security-architecture-summary">Security Architecture Summary</a><a href="#lessons-learned">Lessons Learned</a></div></details><article class="prose"><figure>
 <img alt="UART output of the router booting" src="0006.avif" loading="lazy">
 <figcaption>UART output of the router booting</figcaption>
 </figure>
@@ -97,10 +97,13 @@ Warning: ethernet@15100000 (eth0) using random MAC address - 00:1A:2B:3C:4D:5E
 
       const up = document.querySelector('.page-return')
       function updateButton() {
-        up.hidden = window.scrollY < window.innerHeight / 2
+        const range = document.documentElement.scrollHeight - window.innerHeight
+        up.hidden = window.scrollY <= 0 || window.scrollY < Math.min(range, window.innerHeight) / 2
       }
       updateButton()
       window.addEventListener('scroll', updateButton)
+      window.addEventListener('resize', updateButton)
+      window.addEventListener('pageshow', updateButton)
 
       let frame = 0
       function cancelScroll() {
@@ -184,7 +187,30 @@ Warning: ethernet@15100000 (eth0) using random MAC address - 00:1A:2B:3C:4D:5E
       revealCurrent()
     }
 
+    const panel = toc.querySelector('div')
+    const animateContents = (closing) => {
+      toc.classList.toggle('closing', closing)
+      const start = getComputedStyle(panel)
+      const from = closing || panel.getAnimations().length
+        ? { opacity: start.opacity, clipPath: start.clipPath === 'none' ? 'inset(0)' : start.clipPath }
+        : { opacity: 0, clipPath: 'inset(0 0 100%)' }
+      panel.getAnimations().forEach(animation => animation.cancel())
+      const animation = panel.animate([from, {
+        opacity: closing ? 0 : 1,
+        clipPath: closing ? 'inset(0 0 100%)' : 'inset(0)',
+      }], {
+        duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 160,
+        easing: 'ease-out',
+      })
+      if (closing) animation.onfinish = () => {
+        toc.open = false
+        toc.classList.remove('closing')
+      }
+    }
+
     const placeContents = () => {
+      panel.getAnimations().forEach(animation => animation.cancel())
+      toc.classList.remove('closing')
       toc.open = !mobile.matches
       if (mobile.matches) header.append(toc)
       else reader.prepend(toc)
@@ -200,11 +226,19 @@ Warning: ethernet@15100000 (eth0) using random MAC address - 00:1A:2B:3C:4D:5E
     window.addEventListener('load', updateSection)
     mobile.addEventListener('change', placeContents)
     document.addEventListener('click', event => {
-      if (mobile.matches && !event.target.closest('summary')) toc.open = false
+      if (!mobile.matches) return
+      if (event.target.closest('summary')) {
+        event.preventDefault()
+        const closing = toc.open && !toc.classList.contains('closing')
+        toc.open = true
+        animateContents(closing)
+      } else if (toc.open && !toc.classList.contains('closing')) {
+        animateContents(true)
+      }
     })
     document.addEventListener('keydown', event => {
       if (mobile.matches && toc.open && event.key === 'Escape') {
-        toc.open = false
+        animateContents(true)
         toc.querySelector('summary').focus()
       }
     })
